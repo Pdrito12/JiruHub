@@ -7,7 +7,9 @@ import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/request.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 import 'package:jiruhub/utils/router.dart';
+import 'package:jiruhub/utils/version_utils.dart';
 import 'package:jiruhub/views/widgets/button.dart';
 import 'package:jiruhub/views/widgets/messenger.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -43,13 +45,16 @@ class ApplicationUtils {
   static checkUpdate(BuildContext context, {bool showSnackbar = false}) async {
     try {
       const url =
-          "https://api.github.com/repos/jephersonRD/JiruHub/releases/latest";
+          "https://api.github.com/repos/Pdrito12/JiruHub/releases/latest";
       final res = await dio.get(url);
       final tagName = res.data["tag_name"] as String;
       final remoteVersion = tagName.replaceFirst('v', '');
       debugPrint('remoteVersion: $remoteVersion');
-      if (packageInfo.version != remoteVersion) {
-        if (Platform.isAndroid) {
+      // Solo avisar si la versión publicada es MÁS NUEVA. Antes bastaba con
+      // que fuese distinta, y al llevar la 0.1.4 con la release 0.1.3 el
+      // aviso aparecía en cada arranque.
+      if (VersionUtils.isNewer(remoteVersion, packageInfo.version)) {
+        if (kMobileUi) {
           Get.to(
             Scaffold(
               appBar: AppBar(

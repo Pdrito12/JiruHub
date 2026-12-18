@@ -46,7 +46,7 @@ export default class extends Extension {
       ]);
     } catch (error) {
       if (count > 1) {
-        console.log(`[Retry]: ${url}`);
+        console.log(`[Retry]: ${params}`);
         return this.$get(params, count - 1);
       } else {
         throw error;

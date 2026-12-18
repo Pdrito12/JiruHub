@@ -15,9 +15,11 @@ import 'package:jiruhub/data/services/database_service.dart';
 import 'package:jiruhub/utils/extension.dart';
 import 'package:jiruhub/data/services/extension_service.dart';
 import 'package:jiruhub/utils/i18n.dart';
+import 'package:jiruhub/utils/theme.dart';
 import 'package:jiruhub/views/widgets/cache_network_image.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 import 'package:palette_generator/palette_generator.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class HomeRecentCard extends StatefulWidget {
   const HomeRecentCard({
@@ -98,7 +100,11 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
     return Container(
       width: 350,
       decoration: const BoxDecoration(
-        borderRadius: BorderRadius.all(Radius.circular(8)),
+        borderRadius: BorderRadius.all(Radius.circular(10)),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(Radius.circular(10)),
+        border: Border.all(color: JiruColors.yellow, width: 2),
       ),
       clipBehavior: Clip.antiAlias,
       child: Stack(
@@ -177,7 +183,7 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
     return Container(
       width: 350,
       decoration: BoxDecoration(
-        borderRadius: const BorderRadius.all(Radius.circular(8)),
+        borderRadius: const BorderRadius.all(Radius.circular(10)),
         color: noCover ? ColorUtils.getColorByText(widget.history.title) : null,
         image: noCover
             ? null
@@ -191,6 +197,10 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
                       )
                     : null,
               ),
+      ),
+      foregroundDecoration: BoxDecoration(
+        borderRadius: const BorderRadius.all(Radius.circular(10)),
+        border: Border.all(color: JiruColors.yellow, width: 2),
       ),
       clipBehavior: Clip.antiAlias,
       child: Container(
@@ -272,7 +282,7 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
         cursor: SystemMouseCursors.click,
         child: GestureDetector(
           onTap: () {
-            if (Platform.isAndroid) {
+            if (kMobileUi) {
               Get.to(
                 DetailPage(
                   url: widget.history.url,

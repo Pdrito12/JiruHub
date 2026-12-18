@@ -11,6 +11,7 @@ import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/request.dart';
 import 'package:jiruhub/views/widgets/messenger.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class CacheNetWorkImagePic extends StatelessWidget {
   const CacheNetWorkImagePic(
@@ -73,7 +74,7 @@ class CacheNetWorkImagePic extends StatelessWidget {
               url: url,
               headers: headers,
             );
-            if (Platform.isAndroid) {
+            if (kMobileUi) {
               Get.to(thumnailPage);
               return;
             }
@@ -158,7 +159,7 @@ class _ThumnailPageState extends State<_ThumnailPage> {
         slideAxis: SlideAxis.both,
         slideType: SlideType.onlyImage,
         slidePageBackgroundHandler: (offset, pageSize) {
-          final color = Platform.isAndroid
+          final color = kMobileUi
               ? Theme.of(context).scaffoldBackgroundColor
               : fluent.FluentTheme.of(context).scaffoldBackgroundColor;
           return color.withOpacity(0);

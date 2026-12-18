@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:jiruhub/utils/theme.dart';
 
 class SearchAppBar extends StatefulWidget implements PreferredSizeWidget {
   SearchAppBar({
@@ -86,7 +87,10 @@ class _SearchAppBarState extends State<SearchAppBar> {
               _showSearch = !_showSearch;
             });
           },
-          icon: Icon(_showSearch ? Icons.close : Icons.search),
+          icon: Icon(
+            _showSearch ? Icons.close : Icons.search,
+            color: JiruColors.yellow,
+          ),
         ),
         ...widget.actions ?? [],
       ],

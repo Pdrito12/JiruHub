@@ -3,10 +3,18 @@ import 'package:jiruhub/utils/jiruhub_storage.dart';
 import 'package:tmdb_api/tmdb_api.dart';
 
 class TmdbApi {
-  static TMDB tmdb = TMDB(
-    ApiKeys(JiruHubStorage.getSetting(SettingKey.tmdbKey), ''),
-    defaultLanguage: JiruHubStorage.getSetting(SettingKey.language),
-  );
+  // Lazy-initialized: reads the API key from storage on first use,
+  // ensuring JiruHubStorage.ensureInitialized() has already run.
+  static TMDB? _tmdb;
+  static TMDB get tmdb {
+    _tmdb ??= TMDB(
+      ApiKeys(JiruHubStorage.getSetting(SettingKey.tmdbKey) ?? '', ''),
+      defaultLanguage: JiruHubStorage.getSetting(SettingKey.language) ?? 'en',
+    );
+    return _tmdb!;
+  }
+  static set tmdb(TMDB value) => _tmdb = value;
+
 
   static Future<tmdb_model.TMDBDetail?> getDetailBySearch(
     String keyword, {

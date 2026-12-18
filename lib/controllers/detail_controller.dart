@@ -1,8 +1,6 @@
 // ignore_for_file: use_build_context_synchronously
 
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
@@ -22,6 +20,7 @@ import 'package:jiruhub/utils/external_player.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/jiruhub_storage.dart';
 import 'package:jiruhub/views/widgets/messenger.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class DetailPageController extends GetxController {
   DetailPageController({
@@ -168,7 +167,7 @@ class DetailPageController extends GetxController {
     }
 
     dynamic data;
-    if (Platform.isAndroid) {
+    if (kMobileUi) {
       data = await Get.to(TMDBBinding(
         title: detail!.title,
       ));

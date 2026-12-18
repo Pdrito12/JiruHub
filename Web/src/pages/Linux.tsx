@@ -3,7 +3,7 @@ import { motion } from 'motion/react';
 import { Copy, Check } from 'lucide-react';
 import Navbar from '../components/Navbar';
 
-const installCommand = 'curl -fsSL https://raw.githubusercontent.com/jephersonRD/JiruHub/main/jiru-install/install.sh | bash';
+const installCommand = 'curl -fsSL https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.sh | bash';
 
 export default function Linux() {
   const [copied, setCopied] = useState(false);

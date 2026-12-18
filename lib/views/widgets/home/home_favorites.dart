@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:jiruhub/models/index.dart';
@@ -8,6 +6,7 @@ import 'package:jiruhub/router/router.dart';
 import 'package:jiruhub/utils/extension.dart';
 import 'package:jiruhub/views/widgets/extension_item_card.dart';
 import 'package:jiruhub/views/widgets/horizontal_list.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class HomeFavorites extends StatefulWidget {
   const HomeFavorites({
@@ -32,7 +31,7 @@ class _HomeFavoritesState extends State<HomeFavorites> {
       child: HorizontalList(
         title: ExtensionUtils.typeToString(widget.type),
         onClickMore: () {
-          if (Platform.isAndroid) {
+          if (kMobileUi) {
             Get.to(FavoritesPage(type: widget.type));
           } else {
             router.push(

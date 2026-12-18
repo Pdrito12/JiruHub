@@ -2,8 +2,9 @@
 ; SEE THE DOCUMENTATION FOR DETAILS ON CREATING INNO SETUP SCRIPT FILES!
 
 #define MyAppName "JiruHub"
+#define MyAppVersion "0.1.4"
 #define MyAppPublisher "JiruHub"
-#define MyAppURL "https://github.com/jephersonRD/JiruHub"
+#define MyAppURL "https://github.com/Pdrito12/JiruHub"
 #define MyAppExeName "JiruHub.exe"
 
 [Setup]
@@ -21,7 +22,7 @@ DefaultDirName={autopf}\{#MyAppName}
 DisableProgramGroupPage=yes
 ; Uncomment the following line to run in non administrative install mode (install for current user only.)
 ;PrivilegesRequired=lowest
-OutputBaseFilename=jiruhub-setup-{#MyAppVersion}
+OutputBaseFilename=JiruHub-v{#MyAppVersion}-windows-setup
 SetupIconFile=.\windows\runner\resources\app_icon.ico
 Compression=lzma
 SolidCompression=yes

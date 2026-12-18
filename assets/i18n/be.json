@@ -140,7 +140,7 @@
   },
   "upgrade": {
     "check-update": "Праверыць наяўнасць абнаўленняў",
-    "new-version": "Новая версія {version} знойдзена",
+    "new-version": "nueva version 0.1.3 beta",
     "download": "Спампаваць абнаўленне",
     "no-update": "Выкарыстоўваецца апошняя версія",
     "not-now": "Не цяпер",

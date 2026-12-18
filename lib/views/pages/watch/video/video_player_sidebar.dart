@@ -5,6 +5,7 @@ import 'package:media_kit/media_kit.dart';
 import 'package:jiruhub/controllers/watch/video_controller.dart';
 import 'package:jiruhub/utils/color.dart';
 import 'package:jiruhub/utils/i18n.dart';
+import 'package:jiruhub/utils/theme.dart';
 import 'package:jiruhub/views/widgets/list_title.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 import 'package:jiruhub/views/widgets/watch/playlist.dart';
@@ -48,8 +49,8 @@ class _VideoPlayerSidebarState extends State<VideoPlayerSidebar> {
   };
 
   Widget _buildAndroid(BuildContext context) {
-    return Container(
-      color: ThemeData.dark().colorScheme.background,
+    return ColoredBox(
+      color: JiruColors.black,
       child: DefaultTabController(
         length: _tabs.length,
         initialIndex: !_tabs.keys.toList().contains(_c.initSidebarTab.value)
@@ -57,12 +58,32 @@ class _VideoPlayerSidebarState extends State<VideoPlayerSidebar> {
             : _tabs.keys.toList().indexOf(_c.initSidebarTab.value),
         child: Column(
           children: [
-            TabBar(
-              tabAlignment: TabAlignment.center,
-              isScrollable: true,
-              tabs: _tabs.keys
-                  .map((e) => Tab(text: _sidebarTabToString(e)))
-                  .toList(),
+            Row(
+              children: [
+                Expanded(
+                  child: TabBar(
+                    tabAlignment: TabAlignment.center,
+                    isScrollable: true,
+                    indicatorColor: JiruColors.yellow,
+                    labelColor: JiruColors.yellow,
+                    unselectedLabelColor: Colors.white70,
+                    dividerColor: Colors.white24,
+                    tabs: _tabs.keys
+                        .map((e) => Tab(text: _sidebarTabToString(e)))
+                        .toList(),
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'common.close'.i18n,
+                  icon: const Icon(
+                    Icons.close,
+                    color: JiruColors.yellow,
+                  ),
+                  onPressed: () {
+                    _c.showSidebar.value = false;
+                  },
+                ),
+              ],
             ),
             Expanded(
               child: TabBarView(
@@ -76,32 +97,47 @@ class _VideoPlayerSidebarState extends State<VideoPlayerSidebar> {
   }
 
   Widget _buildDesktop(BuildContext context) {
+    final tab = _c.initSidebarTab.value;
     return fluent.FluentTheme(
-      data: fluent.FluentThemeData(
-        brightness: Brightness.dark,
-      ),
+      data: jiruFluentTheme(Brightness.dark),
       child: Container(
-        color: fluent.FluentThemeData.dark().micaBackgroundColor,
-        child: ListView(
-          padding: const EdgeInsets.all(10),
+        color: JiruColors.black,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Row(
-              children: [
-                Text(
-                  "common.settings".i18n,
-                  style: fluent.FluentThemeData.dark().typography.bodyLarge,
-                ),
-                const Spacer(),
-                fluent.IconButton(
-                  onPressed: () {
-                    _c.showSidebar.value = false;
-                  },
-                  icon: const Icon(fluent.FluentIcons.chrome_close),
-                ),
-              ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 10, 8, 6),
+              child: Row(
+                children: [
+                  Text(
+                    _sidebarTabToString(tab),
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Spacer(),
+                  fluent.IconButton(
+                    onPressed: () {
+                      _c.showSidebar.value = false;
+                    },
+                    icon: const Icon(fluent.FluentIcons.chrome_close),
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
-            _tabs[SidebarTab.settings]!
+            const fluent.Divider(),
+            Expanded(
+              child: tab == SidebarTab.settings
+                  ? ListView(
+                      padding: const EdgeInsets.all(10),
+                      children: [
+                        _tabs[tab] ?? _tabs[SidebarTab.settings]!,
+                      ],
+                    )
+                  : _tabs[tab] ?? _tabs[SidebarTab.settings]!,
+            ),
           ],
         ),
       ),

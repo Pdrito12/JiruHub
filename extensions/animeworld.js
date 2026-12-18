@@ -71,6 +71,19 @@ export default class extends Extension {
 		}
         return list_item
     }
+    async search(kw, page = 1) {
+        const res = await this.requestWSetting(`/search?keyword=${encodeURIComponent(kw)}`);
+        const items = (await this.querySelectorAll(res, "div.film-list > div.item")) || [];
+        const list_item = [];
+        for (const element of items) {
+            const title = await this.querySelector(element.content, "a.name").text;
+            const cover = await this.getAttributeText(element.content, "a.poster > img", "src");
+            const url = await this.getAttributeText(element.content, "a.name", "href");
+            if (!url) continue;
+            list_item.push({ title, cover, url });
+        }
+        return list_item;
+    }
     async detail(url) {
 		const page_domain = await this.getSetting("domain_animeworld");
         const fetch_detail_anime = await this.requestWSetting(url);

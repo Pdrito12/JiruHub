@@ -164,7 +164,7 @@
   },
   "upgrade": {
     "check-update": "Vérifier les mises à jour",
-    "new-version": "Nouvelle version {version} détectée",
+    "new-version": "nueva version 0.1.3 beta",
     "download": "Aller à Mise à jour",
     "no-update": "Déjà à jour",
     "not-now": "Pas maintenant",

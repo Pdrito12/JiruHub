@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:jiruhub/controllers/detail_controller.dart';
@@ -12,6 +10,7 @@ import 'package:jiruhub/views/dialogs/anilist_binding_dialog.dart';
 import 'package:jiruhub/views/dialogs/anilist_tracking_dialog.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class DetailTrackingButton extends StatefulWidget {
   const DetailTrackingButton({
@@ -35,7 +34,7 @@ class _DetailTrackingButtonState extends State<DetailTrackingButton> {
     final anilistType = anlistExtensionMap[c.extension?.type]!;
     if (c.aniListID.value.isEmpty) {
       dynamic data;
-      if (Platform.isAndroid) {
+      if (kMobileUi) {
         data = await Get.to(
           AnilistBindingDialog(
             title: c.detail!.title,
@@ -65,7 +64,7 @@ class _DetailTrackingButtonState extends State<DetailTrackingButton> {
       return;
     }
 
-    if (Platform.isAndroid) {
+    if (kMobileUi) {
       showModalBottomSheet(
         context: context,
         showDragHandle: true,

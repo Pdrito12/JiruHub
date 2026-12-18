@@ -143,7 +143,7 @@
   },
   "upgrade": {
     "check-update": "更新を確認",
-    "new-version": "新しいバージョン {version} が見つかりました",
+    "new-version": "nueva version 0.1.3 beta",
     "download": "更新に移動",
     "no-update": "既に最新バージョンです",
     "not-now": "今はしない",

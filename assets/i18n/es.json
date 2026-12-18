@@ -170,6 +170,38 @@
       "full-screen": "Pantalla completa",
       "volume": "Volumen",
       "torrent-file-list": "Lista de archivos torrent"
+    },
+    "no-qualities": "No hay calidad disponible",
+    "audio": "Audio",
+    "getting-streamlink": "Obteniendo enlace de video...",
+    "streamlink-error": "No se pudo obtener el enlace de video",
+    "cast": "Enviar a dispositivo",
+    "cast-device": "Reproduciendo en {device}",
+    "sidebar": {
+      "tab": {
+        "episodes": "Episodios",
+        "qualitys": "Calidades",
+        "torrentFiles": "Archivos torrent",
+        "tracks": "Pistas",
+        "settings": "Ajustes"
+      },
+      "subtitle": {
+        "title": "Subtítulos",
+        "font-size": "Tamaño",
+        "font-color": "Color",
+        "background-color": "Color de fondo",
+        "background-opacity": "Opacidad del fondo",
+        "text-align": "Alineación",
+        "font-weight": "Grosor",
+        "font-weight-normal": "Normal",
+        "font-weight-bold": "Negrita"
+      },
+      "play-mode": {
+        "title": "Modo de reproducción",
+        "loop": "Repetir",
+        "single": "Uno",
+        "auto-next": "Siguiente automático"
+      }
     }
   },
   "comic-settings": {
@@ -193,7 +225,7 @@
   },
   "upgrade": {
     "check-update": "Buscar actualizaciones",
-    "new-version": "Nueva versión {version} detectada",
+    "new-version": "nueva version 0.1.3 beta",
     "download": "Ir a actualizar",
     "no-update": "Ya actualizado",
     "not-now": "Ahora no",

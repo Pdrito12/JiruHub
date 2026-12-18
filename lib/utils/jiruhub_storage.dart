@@ -105,13 +105,25 @@ class JiruHubStorage {
 
   static _initSettings() async {
     // Fix wrong repo URL if saved from a previous run
-    const correctRepoUrl = "https://raw.githubusercontent.com/jephersonRD/JiruHub/main";
+    const correctRepoUrl =
+        "https://raw.githubusercontent.com/Pdrito12/JiruHub/main";
+    const _tmdbApiKey = "5374a036c37a59c5c3c3bf1b958afea2";
     final savedUrl = settings.get(SettingKey.jiruhubRepoUrl);
-    if (savedUrl != null && savedUrl.toString().contains("jephersonrd.github.io")) {
+    if (savedUrl != null &&
+        (savedUrl.toString().contains("jephersonrd.github.io") ||
+            savedUrl
+                .toString()
+                .toLowerCase()
+                .contains("jephersonrd/jiruhub"))) {
       await settings.put(SettingKey.jiruhubRepoUrl, correctRepoUrl);
     }
     await _initSetting(SettingKey.jiruhubRepoUrl, correctRepoUrl);
-    await _initSetting(SettingKey.tmdbKey, "");
+    // Inject TMDB key — overwrite if empty so existing installs get it automatically
+    await _initSetting(SettingKey.tmdbKey, _tmdbApiKey);
+    final savedTmdb = settings.get(SettingKey.tmdbKey);
+    if (savedTmdb == null || (savedTmdb as String).isEmpty) {
+      await settings.put(SettingKey.tmdbKey, _tmdbApiKey);
+    }
     await _initSetting(SettingKey.autoCheckUpdate, true);
     await _initSetting(SettingKey.language, 'en');
     await _initSetting(SettingKey.novelFontSize, 18.0);

@@ -34,10 +34,22 @@ class SearchPageController extends GetxController {
     if (!JiruHubStorage.getSetting(SettingKey.enableNSFW)) {
       exts.removeWhere((element) => element.extension.nsfw);
     }
-    searchResultList.clear();
+    // Conservar los resultados anteriores mientras se recarga. Antes se
+    // vaciaba la lista, así que al cambiar de pestaña o recargar las tarjetas
+    // desaparecían durante unos segundos (y si la extensión fallaba, para
+    // siempre). Solo se crea un SearchResult nuevo para extensiones nuevas.
+    final previous = <String, SearchResult>{
+      for (final result in searchResultList)
+        result.runitme.extension.package: result,
+    };
+    final next = <SearchResult>[];
     for (var element in exts) {
-      searchResultList.add(SearchResult(runitme: element));
+      next.add(previous[element.extension.package] ??
+          SearchResult(runitme: element));
     }
+    searchResultList
+      ..clear()
+      ..addAll(next);
     getResult(_randomKey);
     needRefresh = false;
   }
@@ -49,7 +61,9 @@ class SearchPageController extends GetxController {
     for (var i = 0; i < searchResultList.length; i++) {
       final element = searchResultList[i];
       element.completed = false;
-      element.result = null;
+      // No borrar `result`: mientras se consulta de nuevo se sigue mostrando
+      // la lista anterior. JiruPlus a veces responde tarde o con error 403;
+      // antes aquí se ponía null y las tarjetas desaparecían al instante.
       element.error = null;
       Future<List<ExtensionListItem>> resultFuture;
 
@@ -64,9 +78,8 @@ class SearchPageController extends GetxController {
           if (_randomKey != key) {
             return;
           }
-          element.result = result;
-          // 如果搜索结果不为空,
           if (result.isNotEmpty) {
+            element.result = result;
             searchResultList.remove(element);
             // 判断是否是第一个,将第一个放到最前面
             if (lastResultIndex == -1) {
@@ -76,11 +89,22 @@ class SearchPageController extends GetxController {
               searchResultList.insert(lastResultIndex + 1, element);
               lastResultIndex++;
             }
+          } else if (element.result == null) {
+            // Primera carga: no hay nada que conservar.
+            element.result = result;
+          } else {
+            // Falló una recarga: avisar, pero dejar los datos anteriores.
+            element.error =
+                'El sitio no devolvió datos; se conserva la lista anterior';
           }
         }).catchError((e) {
-          element.error = e.toString();
+          final message = e.toString();
+          element.error = message.contains('403') || message.contains('bloqueó')
+              ? 'JiruPlus: el sitio bloqueó la conexión. Inténtalo más tarde.'
+              : message;
         }).whenComplete(() {
           element.completed = true;
+          searchResultList.refresh();
         }),
       );
     }

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'package:cookie_jar/cookie_jar.dart';
 import 'package:dio/dio.dart';
 import 'package:dio_cookie_manager/dio_cookie_manager.dart';
@@ -56,5 +57,44 @@ class MiruRequest {
   static Future<String> getCookie(String url) async {
     final cookies = await _cookieJar.loadForRequest(Uri.parse(url));
     return cookies.map((e) => e.toString()).join(';');
+  }
+
+  /// Carga cookies desde un archivo en formato Netscape (cookies.txt)
+  /// y las guarda en el cookie jar para el dominio especificado.
+  static Future<int> loadNetscapeCookieFile(String filePath) async {
+    final file = File(filePath);
+    if (!file.existsSync()) return -1;
+
+    final lines = await file.readAsLines();
+    int count = 0;
+
+    for (final line in lines) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+      if (trimmed.startsWith('//')) continue;
+
+      final parts = trimmed.split('\t');
+      if (parts.length < 7) continue;
+
+      final domain = parts[0];
+      final path = parts[2];
+      final name = parts[5];
+      final value = parts[6];
+
+      if (name.isEmpty) continue;
+
+      final cookie = Cookie(name, value)
+        ..domain = domain.startsWith('.') ? domain.substring(1) : domain
+        ..path = path;
+
+      final cookieUrl = 'https://${cookie.domain}$path';
+      await _cookieJar.saveFromResponse(
+        Uri.parse(cookieUrl),
+        [cookie],
+      );
+      count++;
+    }
+
+    return count;
   }
 }

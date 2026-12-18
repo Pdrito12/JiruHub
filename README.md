@@ -18,10 +18,10 @@ Aplicación multiplataforma enfocada en anime, manga y películas en español me
 
 <br>
 
-[![Repository](https://img.shields.io/badge/Repository-JiruHub-blue?style=for-the-badge&logo=github)](https://github.com/jephersonRD/JiruHub)
-[![License](https://img.shields.io/github/license/jephersonRD/JiruHub?style=for-the-badge)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/jephersonRD/JiruHub?style=for-the-badge)](https://github.com/jephersonRD/JiruHub/stargazers)
-[![Issues](https://img.shields.io/github/issues/jephersonRD/JiruHub?style=for-the-badge)](https://github.com/jephersonRD/JiruHub/issues)
+[![Repository](https://img.shields.io/badge/Repository-JiruHub-blue?style=for-the-badge&logo=github)](https://github.com/Pdrito12/JiruHub)
+[![License](https://img.shields.io/github/license/Pdrito12/JiruHub?style=for-the-badge)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/Pdrito12/JiruHub?style=for-the-badge)](https://github.com/Pdrito12/JiruHub/stargazers)
+[![Issues](https://img.shields.io/github/issues/Pdrito12/JiruHub?style=for-the-badge)](https://github.com/Pdrito12/JiruHub/issues)
 
 </div>
 
@@ -52,14 +52,14 @@ El proyecto busca ofrecer una experiencia más limpia, rápida y enfocada en con
   <img src="https://img.shields.io/badge/Linux-Supported-2ea043?style=for-the-badge&logo=linux&logoColor=white">
   
 ```bash
-curl -fsSL https://raw.githubusercontent.com/jephersonRD/JiruHub/main/jiru-install/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.sh | bash
 ```
 
 ### Windows (PowerShell)
 <img src="https://img.shields.io/badge/Windows-Supported-0078D6?style=for-the-badge&logo=windows&logoColor=white">
 
 ```powershell
-irm https://raw.githubusercontent.com/jephersonRD/JiruHub/main/jiru-install/install.ps1 | iex
+irm https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.ps1 | iex
 ```
 
 ## Assets esperados en GitHub Releases
@@ -86,7 +86,7 @@ Ajustes → Extensiones → Repositorios
 4. Agrega esta URL:
 
 ```txt
-https://raw.githubusercontent.com/jephersonRD/JiruHub/main/index.json
+https://raw.githubusercontent.com/Pdrito12/JiruHub/main/index.json
 ```
 
 5. Presiona **Recargar**
@@ -152,7 +152,7 @@ Este proyecto está bajo la licencia **AGPL-3.0**.
 
 # 🌐 Comunidad
 
-- 🐛 Issues: https://github.com/jephersonRD/JiruHub/issues
+- 🐛 Issues: https://github.com/Pdrito12/JiruHub/issues
 
 ---
 

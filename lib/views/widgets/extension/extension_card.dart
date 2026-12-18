@@ -5,6 +5,7 @@ import 'package:jiruhub/utils/extension.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/jiruhub_storage.dart';
 import 'package:jiruhub/utils/request.dart';
+import 'package:jiruhub/utils/version_utils.dart';
 import 'package:jiruhub/views/widgets/cache_network_image.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 import 'package:jiruhub/views/widgets/progress.dart';
@@ -50,9 +51,9 @@ class _ExtensionCardState extends State<ExtensionCard> {
   void initState() {
     setState(() {
       isInstall = ExtensionUtils.runtimes.containsKey(widget.package);
-      hasUpgrade = isInstall &&
-          ExtensionUtils.runtimes[widget.package]!.extension.version !=
-              widget.version;
+      final installed =
+          ExtensionUtils.runtimes[widget.package]?.extension.version ?? '';
+      hasUpgrade = isInstall && VersionUtils.isNewer(widget.version, installed);
     });
     super.initState();
   }
@@ -63,16 +64,22 @@ class _ExtensionCardState extends State<ExtensionCard> {
     });
     try {
       // Use direct url from index.json if available, otherwise fallback to repo convention
-      final url = widget.url ??
+      var url = widget.url ??
           JiruHubStorage.getSetting(SettingKey.jiruhubRepoUrl) +
               "/repo/${widget.package}.js";
+      final parsed = Uri.tryParse(url);
+      if (parsed != null && !parsed.hasScheme) {
+        url = '${JiruHubStorage.getSetting(SettingKey.jiruhubRepoUrl)}/$url';
+      }
       debugPrint(url);
       final res = await dio.get<String>(url);
       if (res.data == null) throw Exception("Does not seem to be an extension");
 
       String script = res.data!;
       // Inject metadata header if missing (e.g. CDN cache serving old file)
-      if (!script.contains('==JiruHubExtension==') && !script.contains('==MiruExtension==') && !script.contains('@package')) {
+      if (!script.contains('==JiruHubExtension==') &&
+          !script.contains('==MiruExtension==') &&
+          !script.contains('@package')) {
         final typeName = widget.type.toString().split('.').last;
         final header = '// ==MiruExtension==\n'
             '// @name         ${widget.name}\n'

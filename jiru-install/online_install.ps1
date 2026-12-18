@@ -1,7 +1,7 @@
 <#
  ==============================================================================
   JiruHub Installer — Windows (PowerShell)
-  Uso: irm https://raw.githubusercontent.com/jephersonRD/JiruHub/main/jiru-install/install.ps1 | iex
+  Uso: irm https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.ps1 | iex
  ==============================================================================
 #>
 
@@ -9,7 +9,7 @@ $ErrorActionPreference = "Stop"
 $ProgressPreference = "SilentlyContinue"
 
 # ─── Configuración ─────────────────────────────────────────────────────────
-$RepoOwner = "jephersonRD"
+$RepoOwner = "Pdrito12"
 $RepoName = "JiruHub"
 $ApiUrl = "https://api.github.com/repos/$RepoOwner/$RepoName/releases/latest"
 $InstallDir = "$env:LOCALAPPDATA\JiruHub"

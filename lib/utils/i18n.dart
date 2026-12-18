@@ -6,9 +6,14 @@ import 'package:flutter_i18n/loaders/decoders/json_decode_strategy.dart';
 import 'package:get/get.dart';
 import 'package:jiruhub/router/router.dart';
 import 'package:jiruhub/utils/jiruhub_storage.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
-final _context =
-    Platform.isAndroid ? Get.context! : rootNavigatorKey.currentContext!;
+/// Contexto usado para traducir. En Android (y en la vista previa de teléfono
+/// en Windows) se obtiene de Get; en escritorio del navigator raíz.
+BuildContext get _context {
+  if (Platform.isAndroid || kPhonePreview) return Get.context!;
+  return rootNavigatorKey.currentContext!;
+}
 
 class I18nUtils {
   static final flutterI18nDelegate = FlutterI18nDelegate(

@@ -15,7 +15,7 @@ const sections = [
           Su objetivo principal es ofrecer una experiencia más rápida, limpia y flexible para acceder a contenido multimedia desde múltiples fuentes dentro de una sola aplicación.
         </p>
         <p>
-          <a href="https://github.com/jephersonRD/JiruHub" target="_blank" rel="noopener noreferrer" className="text-[rgb(45,45,45)] underline hover:text-yellow-500 transition-colors">
+          <a href="https://github.com/Pdrito12/JiruHub" target="_blank" rel="noopener noreferrer" className="text-[rgb(45,45,45)] underline hover:text-yellow-500 transition-colors">
             JiruHub GitHub Repository →
           </a>
         </p>
@@ -40,13 +40,13 @@ const sections = [
         <div>
           <p className="text-xs md:text-sm text-[rgb(45,45,45)] mb-2 font-mono">Linux</p>
           <pre className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs md:text-sm font-mono text-[rgb(45,45,45)] overflow-x-auto scrollbar-thin whitespace-nowrap">
-            curl -fsSL https://raw.githubusercontent.com/jephersonRD/JiruHub/main/jiru-install/install.sh | bash
+            curl -fsSL https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.sh | bash
           </pre>
         </div>
         <div>
           <p className="text-xs md:text-sm text-[rgb(45,45,45)] mb-2 font-mono">Windows (PowerShell)</p>
           <pre className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs md:text-sm font-mono text-[rgb(45,45,45)] overflow-x-auto scrollbar-thin whitespace-nowrap">
-            irm https://raw.githubusercontent.com/jephersonRD/JiruHub/main/jiru-install/install.ps1 | iex
+            irm https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.ps1 | iex
           </pre>
         </div>
       </div>
@@ -118,7 +118,7 @@ const sections = [
         </p>
         <p>Luego agregar la siguiente URL:</p>
         <pre className="bg-white/5 border border-white/10 rounded-xl px-4 py-3 text-xs md:text-sm font-mono text-[rgb(45,45,45)] overflow-x-auto scrollbar-thin">
-          https://raw.githubusercontent.com/jephersonRD/JiruHub/main/index.json
+          https://raw.githubusercontent.com/Pdrito12/JiruHub/main/index.json
         </pre>
         <p>Una vez añadido el repositorio, la aplicación mostrará automáticamente todas las extensiones disponibles para instalar.</p>
       </div>
@@ -163,7 +163,7 @@ const sections = [
           <li>Traducciones y documentación</li>
         </ul>
         <p>
-          <a href="https://github.com/jephersonRD/JiruHub/issues" target="_blank" rel="noopener noreferrer" className="text-[rgb(45,45,45)] underline hover:text-yellow-500 transition-colors">
+          <a href="https://github.com/Pdrito12/JiruHub/issues" target="_blank" rel="noopener noreferrer" className="text-[rgb(45,45,45)] underline hover:text-yellow-500 transition-colors">
             JiruHub Issues →
           </a>
         </p>

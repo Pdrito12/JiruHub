@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 import 'package:jiruhub/data/providers/anilist_provider.dart';
@@ -12,6 +10,7 @@ import 'package:get/get.dart';
 import 'package:jiruhub/controllers/search_controller.dart';
 import 'package:jiruhub/views/widgets/grid_item_tile.dart';
 import 'package:jiruhub/views/widgets/progress.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class AnilistMorePage extends StatefulWidget {
   const AnilistMorePage({super.key, required this.anilistType});
@@ -103,7 +102,7 @@ class _AnilistMorePageState extends State<AnilistMorePage> {
                         : item["coverImage"]["large"];
                     return GridItemTile(
                       onTap: () {
-                        if (Platform.isAndroid) {
+                        if (kMobileUi) {
                           Get.to(() => const SearchPage());
                         } else {
                           router.push("/search");
@@ -196,7 +195,7 @@ class _AnilistMorePageState extends State<AnilistMorePage> {
                       : item["coverImage"]["large"];
                   return GridItemTile(
                     onTap: () {
-                      if (Platform.isAndroid) {
+                      if (kMobileUi) {
                         Get.to(() => const SearchPage());
                       } else {
                         router.push("/search");

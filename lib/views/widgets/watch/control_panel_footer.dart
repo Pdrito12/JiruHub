@@ -1,11 +1,10 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import 'package:get/get.dart';
 import 'package:jiruhub/controllers/watch/reader_controller.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/views/widgets/button.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class ControlPanelFooter<T extends ReaderController> extends StatelessWidget {
   const ControlPanelFooter(this.tag, {super.key});
@@ -18,7 +17,7 @@ class ControlPanelFooter<T extends ReaderController> extends StatelessWidget {
       height: 80,
       padding: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
-        color: Platform.isAndroid
+        color: kMobileUi
             ? Theme.of(context).colorScheme.background.withOpacity(0.9)
             : Colors.transparent,
         borderRadius: const BorderRadius.only(

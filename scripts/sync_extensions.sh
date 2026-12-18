@@ -4,7 +4,7 @@ set -e
 REPO_DIR="/home/jeph/Documents/miru-app/_jiruhub_fix"
 EXT_DIR="$REPO_DIR/extensions"
 SOURCE_BASE="https://miru-repo.0n0.dev"
-RAW_BASE="https://raw.githubusercontent.com/jephersonRD/JiruHub/main"
+RAW_BASE="https://raw.githubusercontent.com/Pdrito12/JiruHub/main"
 
 echo "📥 Descargando index.json de miru-repo..."
 curl -s "$SOURCE_BASE/index.json" -o /tmp/miru_index.json
@@ -58,7 +58,7 @@ echo "📝 Generando nuevo index.json apuntando a JiruHub..."
 python3 - <<'PYEOF'
 import json
 
-RAW_BASE = "https://raw.githubusercontent.com/jephersonRD/JiruHub/main"
+RAW_BASE = "https://raw.githubusercontent.com/Pdrito12/JiruHub/main"
 
 with open('/tmp/miru_index.json') as f:
     extensions = json.load(f)
@@ -90,4 +90,4 @@ git push origin main
 
 echo ""
 echo "🎉 ¡Listo! Todas las extensiones están en JiruHub."
-echo "   URL del repo: https://jephersonrd.github.io/JiruHub"
+echo "   URL del repo: https://pdrito12.github.io/JiruHub"

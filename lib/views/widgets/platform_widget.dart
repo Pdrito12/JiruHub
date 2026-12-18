@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter/material.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class PlatformBuildWidget extends StatelessWidget {
   const PlatformBuildWidget({
@@ -15,7 +16,7 @@ class PlatformBuildWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (Platform.isAndroid) {
+    if (kPhonePreview || Platform.isAndroid) {
       return androidBuilder(context);
     }
     return desktopBuilder(context);
@@ -34,7 +35,7 @@ class PlatformWidget extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (Platform.isAndroid) {
+    if (kPhonePreview || Platform.isAndroid) {
       return androidWidget;
     }
     return desktopWidget;

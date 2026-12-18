@@ -12,6 +12,7 @@ import 'package:jiruhub/controllers/settings_controller.dart';
 import 'package:jiruhub/data/services/extension_service.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/jiruhub_directory.dart';
+import 'package:jiruhub/utils/repo_url.dart';
 import 'package:jiruhub/utils/request.dart';
 import 'package:jiruhub/utils/router.dart';
 import 'package:jiruhub/views/widgets/button.dart';
@@ -279,6 +280,10 @@ class ExtensionUtils {
       result[match.group(1)!] = match.group(2);
     }
     result['nsfw'] = result['nsfw'] == "true";
+    // Los iconos de extensiones instaladas suelen apuntar al repo anterior.
+    if (result['icon'] is String) {
+      result['icon'] = normalizeRepoUrl(result['icon'] as String);
+    }
     return Extension.fromJson(result);
   }
 }

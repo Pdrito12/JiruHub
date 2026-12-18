@@ -4,7 +4,7 @@
 // @author       jephersonRD
 // @lang         es
 // @license      MIT
-// @icon         https://raw.githubusercontent.com/jephersonRD/JiruHub/main/icons/animeonlineninja.png
+// @icon         https://raw.githubusercontent.com/Pdrito12/JiruHub/main/icons/animeonlineninja.png
 // @package      com.jiruhub.animeonlineninja
 // @type         bangumi
 // @webSite      https://www.animeonline.ninja

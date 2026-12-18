@@ -1,12 +1,14 @@
 // ==MiruExtension==
 // @name         JiruPlus
-// @version      v0.1.7
+// @version      v0.1.8
 // @author       JephMD
 // @lang         es
 // @license      MIT
 // @package      latanime
 // @type         bangumi
-// @icon         https://github.com/jephersonRD/JiruHub/blob/main/icons/jiruplus.png
+// @icon         https://raw.githubusercontent.com/Pdrito12/JiruHub/main/icons/jiruplus.png
+// @description  Anime en Español Latino vía Latanime
+// @tags         anime,español,latino
 // @webSite      https://latanime.org
 // @nsfw         false
 // ==/MiruExtension==
@@ -47,25 +49,49 @@ const VOE_MIRRORS = [
 
 export default class extends Extension {
   // ------------------------------------------------------------------ listas
-  async latest(page) {
-    try {
-      const p = Math.max(1, parseInt(page) || 1);
-      const res = await this.request("/emision?p=" + p, { headers: this.reqHeaders(SITE) });
-      return await this.parseCards(res);
-    } catch (_) {
-      return [];
+  // Una respuesta 403 de Cloudflare no es "catálogo vacío": hay que avisar
+  // para que la app conserve la lista anterior en vez de borrarla.
+  blocked(res) {
+    return typeof res === "string" &&
+      /(you have been blocked|just a moment|cf-chl|attention required)/i.test(res);
+  }
+
+  // Intenta latanime.org, luego www y, si Cloudflare sigue bloqueando,
+  // usa el lector de jina.ai con `x-respond-with: html` para obtener el
+  // HTML original (incluidos los botones data-player) sin perder datos.
+  async fetchPage(path) {
+    const url = this.norm(path);
+    const targets = [url, url.replace(SITE, "https://www.latanime.org")];
+    for (const target of targets) {
+      try {
+        const res = await this.request("", { headers: this.reqHeaders(target) });
+        if (res && !this.blocked(res)) return res;
+      } catch (_) {}
     }
+    try {
+      const proxy = "https://r.jina.ai/" + url;
+      const res = await this.request("", {
+        headers: {
+          ...this.reqHeaders(proxy),
+          "x-respond-with": "html",
+        },
+      });
+      if (res && !this.blocked(res) && typeof res === "string") return res;
+    } catch (_) {}
+    throw new Error("Latanime bloqueó la conexión (403)");
+  }
+
+  async latest(page) {
+    const p = Math.max(1, parseInt(page) || 1);
+    const res = await this.fetchPage("/emision?p=" + p);
+    return await this.parseCards(res);
   }
 
   async search(kw, page) {
-    try {
-      const q = encodeURIComponent(((kw || "") + "").trim());
-      const p = Math.max(1, parseInt(page) || 1);
-      const res = await this.request("/buscar?q=" + q + "&p=" + p, { headers: this.reqHeaders(SITE) });
-      return await this.parseCards(res);
-    } catch (_) {
-      return [];
-    }
+    const q = encodeURIComponent(((kw || "") + "").trim());
+    const p = Math.max(1, parseInt(page) || 1);
+    const res = await this.fetchPage("/buscar?q=" + q + "&p=" + p);
+    return await this.parseCards(res);
   }
 
   async createFilter() {
@@ -77,9 +103,17 @@ export default class extends Extension {
     const out = [];
     let items = [];
     try {
-      items = await this.querySelectorAll(res, "div.row > div");
+      // Latanime pasó de "div.row > div" a tarjetas <article>.
+      items = await this.querySelectorAll(res, "article");
     } catch (_) {
       items = [];
+    }
+    if (!items.length) {
+      try {
+        items = await this.querySelectorAll(res, "div.row > div");
+      } catch (_) {
+        items = [];
+      }
     }
     for (const el of items) {
       const html = el.content;
@@ -87,13 +121,17 @@ export default class extends Extension {
       if (!url || url.indexOf("/anime/") === -1) continue;
 
       let title = "";
-      try {
-        title = ((await this.querySelector(html, "div.seriedetails > h3").text) || "").trim();
-      } catch (_) {}
-      if (!title) {
+      for (const selector of ["div.seriedetails > h2", "h2", "div.seriedetails > h3", "h3"]) {
+        if (title) break;
         try {
-          title = ((await this.querySelector(html, "h3").text) || "").trim();
+          title = ((await this.querySelector(html, selector).text) || "").trim();
         } catch (_) {}
+      }
+      if (!title) {
+        const heading = html.match(/<h[23][^>]*>([\s\S]*?)<\/h[23]>/i);
+        if (heading) {
+          title = heading[1].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
+        }
       }
 
       let cover = await this.getAttributeText(html, "img", "data-src");
@@ -109,7 +147,7 @@ export default class extends Extension {
     const full = this.norm(url);
     let res = "";
     try {
-      res = await this.request("", { headers: this.reqHeaders(full) });
+      res = await this.fetchPage(full);
     } catch (_) {
       res = "";
     }
@@ -170,7 +208,7 @@ export default class extends Extension {
 
     let res = "";
     try {
-      res = await this.request("", { headers: this.reqHeaders(full) });
+      res = await this.fetchPage(full);
     } catch (_) {
       res = "";
     }

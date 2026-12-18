@@ -1,8 +1,7 @@
-import 'dart:io';
-
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart' as material;
 import 'package:flutter/widgets.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 showPlatformSnackbar({
   required BuildContext context,
@@ -11,7 +10,7 @@ showPlatformSnackbar({
   dynamic action,
   fluent.InfoBarSeverity severity = fluent.InfoBarSeverity.info,
 }) {
-  if (Platform.isAndroid) {
+  if (kMobileUi) {
     return material.ScaffoldMessenger.of(context).showSnackBar(
       material.SnackBar(
         content: Text("$title $content"),
@@ -36,7 +35,7 @@ showPlatformDialog({
   required List<Widget>? actions,
   double? maxWidth,
 }) {
-  if (Platform.isAndroid) {
+  if (kMobileUi) {
     return material.showDialog(
       context: context,
       builder: (context) {

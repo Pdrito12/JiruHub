@@ -1,8 +1,8 @@
-import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 import 'package:jiruhub/models/history.dart';
 import 'package:jiruhub/views/widgets/home/home_resent_card.dart';
 import 'package:jiruhub/utils/i18n.dart';
+import 'package:jiruhub/utils/theme.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 
 class HomeRecent extends StatefulWidget {
@@ -52,23 +52,34 @@ class _HomeRecentState extends State<HomeRecent> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              "home.continue-watching".i18n,
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+            Row(
+              children: [
+                Text(
+                  "home.continue-watching".i18n,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+                const SizedBox(width: 4),
+                const Icon(
+                  Icons.chevron_right,
+                  color: JiruColors.yellow,
+                  size: 22,
+                ),
+              ],
             ),
             Row(
               children: [
-                fluent.IconButton(
-                    icon: const Icon(fluent.FluentIcons.chevron_left),
-                    onPressed: () {
-                      _horzontalMove(true);
-                    }),
+                _RoundArrowButton(
+                  icon: Icons.chevron_left,
+                  onTap: () => _horzontalMove(true),
+                ),
                 const SizedBox(width: 8),
-                fluent.IconButton(
-                    icon: const Icon(fluent.FluentIcons.chevron_right),
-                    onPressed: () {
-                      _horzontalMove(false);
-                    })
+                _RoundArrowButton(
+                  icon: Icons.chevron_right,
+                  onTap: () => _horzontalMove(false),
+                ),
               ],
             )
           ],
@@ -94,6 +105,35 @@ class _HomeRecentState extends State<HomeRecent> {
     return PlatformBuildWidget(
       androidBuilder: _buildAndroidHomeRecent,
       desktopBuilder: _buildDesktopHomeRecent,
+    );
+  }
+}
+
+/// Botón circular amarillo con borde, como en el diseño de JiruHub.
+class _RoundArrowButton extends StatelessWidget {
+  const _RoundArrowButton({required this.icon, required this.onTap});
+
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: Colors.transparent,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: JiruColors.yellow, width: 2),
+          ),
+          child: Icon(icon, size: 22, color: JiruColors.yellow),
+        ),
+      ),
     );
   }
 }

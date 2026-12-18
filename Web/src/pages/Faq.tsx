@@ -14,7 +14,7 @@ const faqs = [
   },
   {
     q: '¿Cómo agrego el repositorio de extensiones?',
-    a: 'Debes ir a: Ajustes → Extensiones → Repositorios. Luego presiona + y agrega esta URL:\n\nhttps://raw.githubusercontent.com/jephersonRD/JiruHub/main/index.json\n\nDespués pulsa Recargar y aparecerán las extensiones disponibles.',
+    a: 'Debes ir a: Ajustes → Extensiones → Repositorios. Luego presiona + y agrega esta URL:\n\nhttps://raw.githubusercontent.com/Pdrito12/JiruHub/main/index.json\n\nDespués pulsa Recargar y aparecerán las extensiones disponibles.',
   },
   {
     q: '¿Qué contenido puedo ver en JiruHub?',

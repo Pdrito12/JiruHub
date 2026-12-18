@@ -4,7 +4,7 @@
 // @author       jephersonRD
 // @lang         es
 // @license      MIT
-// @icon         https://raw.githubusercontent.com/jephersonRD/JiruHub/main/icons/cuevana3.png
+// @icon         https://raw.githubusercontent.com/Pdrito12/JiruHub/main/icons/cuevana3.png
 // @package      com.jiruhub.cuevana3
 // @type         bangumi
 // @webSite      https://cuevana3.me

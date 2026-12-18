@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:jiruhub/router/router.dart';
 import 'package:jiruhub/views/pages/search/search_page.dart';
@@ -10,6 +8,7 @@ import 'package:jiruhub/views/widgets/grid_item_tile.dart';
 import 'package:get/get.dart';
 import 'package:jiruhub/controllers/search_controller.dart';
 import 'package:jiruhub/views/pages/tracking/anilist_more_page.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class AnilistHorizontalList extends StatefulWidget {
   const AnilistHorizontalList({
@@ -43,7 +42,7 @@ class _AnilistHorizontalListState extends State<AnilistHorizontalList> {
 
         return GridItemTile(
           onTap: () {
-            if (Platform.isAndroid) {
+            if (kMobileUi) {
               Get.to(() => const SearchPage());
             } else {
               router.push("/search");
@@ -57,7 +56,7 @@ class _AnilistHorizontalListState extends State<AnilistHorizontalList> {
       },
       itemCount: count,
       onClickMore: () {
-        if (Platform.isAndroid) {
+        if (kMobileUi) {
           Get.to(
             () => AnilistMorePage(
               anilistType: type,

@@ -4,14 +4,14 @@
 // @author       jephMD
 // @lang         es
 // @license      MIT
-// @icon         https://raw.githubusercontent.com/jephersonRD/JiruHub/main/icons/app.png
+// @icon         https://raw.githubusercontent.com/Pdrito12/JiruHub/main/icons/app.png
 // @package      jiruhublatino
 // @type         bangumi
 // @webSite      https://www.1024terabox.com
 // @nsfw         false
 // ==/MiruExtension==
 
-const API_URL = "https://raw.githubusercontent.com/jephersonRD/JiruHub/main/extensions/anime_db.json";
+const API_URL = "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/anime_db.json";
 const PAGE_SIZE = 20;
 
 // ── Credenciales Terabox embebidas ─────────────────────────────────────────────

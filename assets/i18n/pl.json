@@ -189,7 +189,7 @@
   },
   "upgrade": {
     "check-update": "Sprawdź dostępność aktualizacji",
-    "new-version": "Znaleziono nową wersję: {version}",
+    "new-version": "nueva version 0.1.3 beta",
     "download": "Zaktualizuj",
     "no-update": "Używasz najnowszej dostępnej wersji aplikacji",
     "not-now": "Nie teraz",

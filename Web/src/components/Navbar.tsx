@@ -38,7 +38,7 @@ export default function Navbar({ light }: { light?: boolean }) {
       </div>
       <div className="flex-1 flex justify-end">
         <motion.a
-          href="https://github.com/jephersonRD/JiruHub"
+          href="https://github.com/Pdrito12/JiruHub"
           target="_blank"
           rel="noopener noreferrer"
           whileHover={{ scale: 1.02 }}

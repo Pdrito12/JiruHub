@@ -44,12 +44,25 @@ class ExtensionService {
     final content = file.readAsStringSync();
 
     // 初始化runtime
+    // On Linux we prefer JavascriptCoreRuntime (WebKitGTK), but many distros
+    // don't ship libjavascriptcoregtk-4.0.so.18. We fall back to QuickJsRuntime2
+    // automatically so the app works on any Linux without requiring WebKitGTK.
     if (Platform.isAndroid) {
       runtime = QuickJsRuntime2(stackSize: 1024 * 1024);
     } else if (Platform.isWindows) {
       runtime = QuickJsRuntime2();
     } else if (Platform.isLinux) {
-      runtime = JavascriptCoreRuntime();
+      try {
+        runtime = JavascriptCoreRuntime();
+        // Perform a lightweight test evaluation to confirm the library loaded OK.
+        runtime.evaluate('1+1');
+      } catch (e) {
+        // libjavascriptcoregtk not available — fall back to QuickJS.
+        logger.info(
+          'JavascriptCoreRuntime unavailable ($e), falling back to QuickJsRuntime2.',
+        );
+        runtime = QuickJsRuntime2();
+      }
     } else {
       runtime = JavascriptCoreRuntime();
     }
@@ -245,6 +258,34 @@ class ExtensionService {
     runtime.onMessage('registerSetting', (args) => jsRegisterSetting(args));
     // 清理扩展设置
     runtime.onMessage('cleanSettings', (dynamic args) => jsCleanSettings(args));
+    // cookies
+    runtime.onMessage('loadCookieFile', (dynamic args) async {
+      final path = args[0] as String;
+      final file = File(path);
+      if (!file.existsSync()) return '0';
+      final lines = await file.readAsLines();
+      int count = 0;
+      for (final line in lines) {
+        final trimmed = line.trim();
+        if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+        final parts = trimmed.split('\t');
+        if (parts.length < 7) continue;
+        final name = parts[5];
+        final value = parts[6];
+        if (name.isEmpty) continue;
+        await MiruRequest.setCookie('$name=$value', extension.webSite);
+        count++;
+      }
+      return count.toString();
+    });
+    runtime.onMessage('setCookie', (dynamic args) async {
+      final cookies = args[0] as String;
+      await MiruRequest.setCookie(cookies, extension.webSite);
+      return 'ok';
+    });
+    runtime.onMessage('getCookie', (dynamic args) async {
+      return await MiruRequest.getCookie(extension.webSite);
+    });
     // xpath 选择器
     runtime.onMessage('queryXPath', (arg) => jsQueryXPath(arg));
     runtime.onMessage('removeSelector', (args) => jsRemoveSelector(args));
@@ -282,6 +323,33 @@ class ExtensionService {
       handleDartBridge('querySelector$className', jsQuerySelector);
       handleDartBridge('registerSetting$className', jsRegisterSetting);
       handleDartBridge('getSetting$className', jsGetMessage);
+      handleDartBridge('loadCookieFile$className', (dynamic args) async {
+        final path = args[0] as String;
+        final file = File(path);
+        if (!file.existsSync()) return '0';
+        final lines = await file.readAsLines();
+        int count = 0;
+        for (final line in lines) {
+          final trimmed = line.trim();
+          if (trimmed.isEmpty || trimmed.startsWith('#')) continue;
+          final parts = trimmed.split('\t');
+          if (parts.length < 7) continue;
+          final name = parts[5];
+          final value = parts[6];
+          if (name.isEmpty) continue;
+          await MiruRequest.setCookie('$name=$value', extension.webSite);
+          count++;
+        }
+        return count.toString();
+      });
+      handleDartBridge('setCookie$className', (dynamic args) async {
+        final cookies = args[0] as String;
+        await MiruRequest.setCookie(cookies, extension.webSite);
+        return 'ok';
+      });
+      handleDartBridge('getCookie$className', (dynamic args) async {
+        return await MiruRequest.getCookie(extension.webSite);
+      });
     }
     // 初始化运行扩展
     await _initRunExtension(content);
@@ -435,6 +503,16 @@ class Extension {
     console.log(JSON.stringify([settings]));
     this.settingKeys.push(settings.key);
     return await handlePromise("registerSetting$className",JSON.stringify([settings]));
+  }
+  async setCookie(cookies) {
+    return await handlePromise("setCookie$className", JSON.stringify([cookies]));
+  }
+  async loadCookieFile(path) {
+    const count = await handlePromise("loadCookieFile$className", JSON.stringify([path]));
+    return parseInt(count);
+  }
+  async getCookie() {
+    return await handlePromise("getCookie$className", JSON.stringify([]));
   }
   async load() {}
 }
@@ -609,15 +687,25 @@ async function stringify(callback) {
             async getSetting(key) {
               return sendMessage("getSetting", JSON.stringify([key]));
             }
-            async registerSetting(settings) {
-              console.log(JSON.stringify([settings]));
-              this.settingKeys.push(settings.key);
-              return sendMessage("registerSetting", JSON.stringify([settings]));
-            }
-            async load() {}
-          }
+  async registerSetting(settings) {
+    console.log(JSON.stringify([settings]));
+    this.settingKeys.push(settings.key);
+    return sendMessage("registerSetting", JSON.stringify([settings]));
+  }
+  async setCookie(cookies) {
+    return await sendMessage("setCookie", JSON.stringify([cookies]));
+  }
+  async loadCookieFile(path) {
+    const count = await sendMessage("loadCookieFile", JSON.stringify([path]));
+    return parseInt(count);
+  }
+  async getCookie() {
+    return await sendMessage("getCookie", JSON.stringify([]));
+  }
+  async load() {}
+}
 
-          async function stringify(callback) {
+async function stringify(callback) {
             const data = await callback();
             return typeof data === "object" ? JSON.stringify(data,0,2) : data;
           }
@@ -737,8 +825,13 @@ async function stringify(callback) {
       final jsResult = await runtime.handlePromise(
         await runtime.evaluateAsync(eval),
       );
-      Map<String, dynamic> result = jsonDecode(jsResult.stringResult);
-      return result.map(
+      final decoded = jsonDecode(jsResult.stringResult);
+      // Algunas extensiones devuelven una lista (por ejemplo, `[]` cuando no
+      // tienen filtros) en lugar de un mapa. Se normaliza a un mapa vacío.
+      if (decoded is! Map<String, dynamic>) {
+        return <String, ExtensionFilter>{};
+      }
+      return decoded.map(
         (key, value) => MapEntry(
           key,
           ExtensionFilter.fromJson(value),

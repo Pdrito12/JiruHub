@@ -7,6 +7,7 @@ import 'package:go_router/go_router.dart';
 import 'package:jiruhub/data/providers/anilist_provider.dart';
 import 'package:jiruhub/models/index.dart';
 import 'package:jiruhub/views/pages/detail_page.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 import 'package:jiruhub/views/pages/extension/extension_page.dart';
 import 'package:jiruhub/views/pages/extension/extension_repo_page.dart';
 import 'package:jiruhub/views/pages/extension/extension_settings_page.dart';
@@ -23,7 +24,7 @@ final rootNavigatorKey = GlobalKey<NavigatorState>();
 final _shellNavigatorKey = GlobalKey<NavigatorState>();
 
 BuildContext get currentContext {
-  if (Platform.isAndroid) {
+  if (Platform.isAndroid || kPhonePreview) {
     return Get.context!;
   }
   return _shellNavigatorKey.currentContext!;

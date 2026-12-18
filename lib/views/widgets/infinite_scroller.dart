@@ -1,9 +1,8 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 import 'package:easy_refresh/easy_refresh.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class InfiniteScroller extends StatefulWidget {
   const InfiniteScroller({
@@ -32,7 +31,7 @@ class _InfiniteScrollerState extends State<InfiniteScroller> {
 
   @override
   void initState() {
-    if (!Platform.isAndroid && widget.refreshOnStart) {
+    if (!kMobileUi && widget.refreshOnStart) {
       SchedulerBinding.instance.addPostFrameCallback((_) {
         widget.onRefresh();
       });

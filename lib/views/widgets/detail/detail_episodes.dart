@@ -9,6 +9,30 @@ import 'package:jiruhub/utils/jiruhub_storage.dart';
 import 'package:jiruhub/views/widgets/card_tile.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
+import 'package:jiruhub/utils/theme.dart';
+
+/// Botones de episodio con acento amarillo: fondo oscuro, texto blanco y
+/// borde/realce amarillo al pasar el ratón.
+final _episodeButtonStyle = fluent.ButtonStyle(
+  backgroundColor: fluent.WidgetStateProperty.resolveWith((states) {
+    if (states.isHovered || states.isPressed || states.isFocused) {
+      return JiruColors.yellow.withValues(alpha: 0.22);
+    }
+    return const Color(0xFF1A1A1A);
+  }),
+  foregroundColor: fluent.WidgetStateProperty.resolveWith((states) {
+    if (states.isHovered || states.isPressed || states.isFocused) {
+      return JiruColors.yellow;
+    }
+    return Colors.white;
+  }),
+  shape: const fluent.WidgetStatePropertyAll(
+    RoundedRectangleBorder(
+      borderRadius: BorderRadius.all(Radius.circular(10)),
+      side: BorderSide(color: Color(0x66FFC107)),
+    ),
+  ),
+);
 
 class DetailEpisodes extends StatefulWidget {
   const DetailEpisodes({
@@ -96,6 +120,10 @@ class _DetailEpisodesState extends State<DetailEpisodes> {
                 : episodes[c.selectEpGroup.value].urls.length,
             itemBuilder: (context, index) {
               return ListTile(
+                leading: const Icon(
+                  Icons.play_arrow_rounded,
+                  color: JiruColors.yellow,
+                ),
                 title: isRevered
                     ? Text(episodes[c.selectEpGroup.value]
                         .urls[episodes[c.selectEpGroup.value].urls.length -
@@ -202,6 +230,7 @@ class _DetailEpisodesState extends State<DetailEpisodes> {
               ),
               itemBuilder: (context, index) {
                 return fluent.Button(
+                  style: _episodeButtonStyle,
                   child: Center(
                       child: Text(
                           episodes[c.selectEpGroup.value].urls[index].name)),
@@ -230,6 +259,11 @@ class _DetailEpisodesState extends State<DetailEpisodes> {
             episodes.isEmpty ? 0 : episodes[c.selectEpGroup.value].urls.length,
         itemBuilder: (context, index) {
           return fluent.ListTile(
+            leading: const Icon(
+              fluent.FluentIcons.play,
+              size: 14,
+              color: JiruColors.yellow,
+            ),
             title: Text(episodes[c.selectEpGroup.value].urls[index].name),
             onPressed: () {
               c.goWatch(

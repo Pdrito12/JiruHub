@@ -1,4 +1,4 @@
-# Maintainer: JiruHub <jephersonRD>
+# Maintainer: JiruHub <Pdrito12>
 # PKGBUILD for JiruHub binary release
 
 pkgname=jiruhub-bin
@@ -6,7 +6,7 @@ pkgver=0.1.2
 pkgrel=1
 pkgdesc="JiruHub - Anime, manga and multimedia player (binary release)"
 arch=('x86_64')
-url="https://github.com/jephersonRD/JiruHub"
+url="https://github.com/Pdrito12/JiruHub"
 license=('MIT')
 depends=(
     'gtk3'
@@ -29,7 +29,7 @@ depends=(
 )
 provides=('jiruhub')
 conflicts=('jiruhub')
-source=("https://github.com/jephersonRD/JiruHub/releases/download/v${pkgver}/JiruHub-v${pkgver}-linux-x64.tar.gz")
+source=("https://github.com/Pdrito12/JiruHub/releases/download/v${pkgver}/JiruHub-v${pkgver}-linux-x64.tar.gz")
 sha256sums=('SKIP')
 noextract=("${pkgname}-${pkgver}-linux-x64.tar.gz")
 
@@ -63,7 +63,7 @@ EOF
   <id>com.jiruhub.app</id>
   <name>JiruHub</name>
   <summary>Anime, manga and multimedia player</summary>
-  <url>https://github.com/jephersonRD/JiruHub</url>
+  <url>https://github.com/Pdrito12/JiruHub</url>
   <project_license>MIT</project_license>
   <description>
     <p>JiruHub is a custom modified version of Miru App, optimized for the Spanish-speaking community.</p>

@@ -43,6 +43,15 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+# Gradle
+.gradle/
+android/.gradle/
+
+# Platform ephemeral artifacts
+windows/flutter/ephemeral/
+macos/Flutter/ephemeral/
+android/app/.cxx/
+
 Output/
 
 # Dependencies

@@ -245,7 +245,7 @@
   },
   "upgrade": {
     "check-update": "Check for Updates",
-    "new-version": "New version {version} detected",
+    "new-version": "nueva version 0.1.3 beta",
     "download": "Go to Update",
     "no-update": "Already up to date",
     "not-now": "Not now",

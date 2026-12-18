@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:easy_refresh/easy_refresh.dart';
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
@@ -17,6 +15,7 @@ import 'package:jiruhub/views/widgets/infinite_scroller.dart';
 import 'package:jiruhub/views/widgets/messenger.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 import 'package:jiruhub/views/widgets/search_appbar.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class ExtensionSearcherPage extends fluent.StatefulWidget {
   const ExtensionSearcherPage({
@@ -40,6 +39,10 @@ class _ExtensionSearcherPageState extends fluent.State<ExtensionSearcherPage> {
   bool _isLoading = true;
   final EasyRefreshController _easyRefreshController = EasyRefreshController();
   Map<String, ExtensionFilter>? _filters;
+  // El usuario cambió algún filtro a mano: entonces sí se busca con filtros.
+  // Mientras no toque nada, se muestra el catálogo (latest) aunque la extensión
+  // exponga filtros con opciones por defecto.
+  bool _filtersChanged = false;
   // 初始化一开始选择的选项
   Map<String, List<String>> _selectedFilters = {};
 
@@ -60,27 +63,39 @@ class _ExtensionSearcherPageState extends fluent.State<ExtensionSearcherPage> {
   }
 
   _initFilters() async {
-    _filters = await _runtime.createFilter();
+    try {
+      _filters = await _runtime.createFilter();
+    } catch (_) {
+      // Extensiones sin filtros (o que no implementan createFilter).
+      _filters = {};
+    }
+    _filters ??= {};
     _filters!.forEach((key, value) {
       _selectedFilters[key] = [value.defaultOption];
     });
-    setState(() {});
+    if (mounted) setState(() {});
   }
 
   Future<void> _onRefresh() async {
+    // Antes se vaciaba `_data` aquí. JiruPlus tarda en responder (y a veces
+    // devuelve vacío por un 403), así que la rejilla se quedaba sin nada.
+    // Ahora solo se reinicia la página y se sustituye la lista si llegan datos.
     setState(() {
       _page = 1;
-      _data.clear();
     });
-    await _onLoad();
+    await _onLoad(replace: true);
   }
 
-  Future<void> _onLoad() async {
+  Future<void> _onLoad({bool replace = false}) async {
     try {
       _isLoading = true;
       setState(() {});
       late List<ExtensionListItem> data;
-      if (_keyWord.isEmpty && _filters == null) {
+      // Sin palabra clave y sin filtros tocados se pide el catálogo. Antes se
+      // llamaba a `search('')` en cuanto la extensión devolvía un mapa de
+      // filtros, y muchas extensiones no devuelven nada con búsqueda vacía:
+      // la página quedaba en blanco ("no salen los capítulos").
+      if (_keyWord.isEmpty && !_filtersChanged) {
         data = await _runtime.latest(_page);
       } else {
         data = await _runtime.search(_keyWord, _page, filter: _selectedFilters);
@@ -88,19 +103,31 @@ class _ExtensionSearcherPageState extends fluent.State<ExtensionSearcherPage> {
       if (data.isEmpty && mounted) {
         showPlatformSnackbar(
           context: context,
-          content: "common.no-more-data".i18n,
+          content: _data.isEmpty
+              ? "common.no-more-data".i18n
+              : 'El sitio no devolvió datos; se conserva la lista anterior',
           severity: fluent.InfoBarSeverity.warning,
         );
+        // No avanzar de página ni tocar `_data`: una respuesta vacía suele ser
+        // un fallo temporal del sitio, no el final real del catálogo.
+        return;
       }
-      _data.addAll(data);
+      if (replace) {
+        _data
+          ..clear()
+          ..addAll(data);
+      } else {
+        _data.addAll(data);
+      }
       _page++;
     } catch (e) {
-      // ignore: use_build_context_synchronously
-      showPlatformSnackbar(
-        context: context,
-        content: e.toString(),
-        severity: fluent.InfoBarSeverity.error,
-      );
+      if (mounted) {
+        showPlatformSnackbar(
+          context: context,
+          content: e.toString(),
+          severity: fluent.InfoBarSeverity.error,
+        );
+      }
       rethrow;
     } finally {
       _isLoading = false;
@@ -112,7 +139,7 @@ class _ExtensionSearcherPageState extends fluent.State<ExtensionSearcherPage> {
 
   _onSearch(String keyWord) {
     _keyWord = keyWord;
-    if (Platform.isAndroid) {
+    if (kMobileUi) {
       _easyRefreshController.callRefresh();
     } else {
       _onRefresh();
@@ -127,10 +154,11 @@ class _ExtensionSearcherPageState extends fluent.State<ExtensionSearcherPage> {
       onSelectFilter: (selectedFilters, filters) {
         _selectedFilters = selectedFilters;
         _filters = filters;
+        _filtersChanged = true;
       },
     );
 
-    if (Platform.isAndroid) {
+    if (kMobileUi) {
       showModalBottomSheet(
         context: context,
         builder: (context) => Column(
@@ -226,28 +254,40 @@ class _ExtensionSearcherPageState extends fluent.State<ExtensionSearcherPage> {
         onRefresh: _onRefresh,
         onLoad: _onLoad,
         easyRefreshController: _easyRefreshController,
-        child: LayoutBuilder(
-          builder: (context, constraints) => GridView.builder(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: constraints.maxWidth ~/ 120,
-              childAspectRatio: 0.7,
-              crossAxisSpacing: 16,
-              mainAxisSpacing: 16,
+        child: Stack(
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) => GridView.builder(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+                  crossAxisCount: constraints.maxWidth ~/ 120,
+                  childAspectRatio: 0.7,
+                  crossAxisSpacing: 16,
+                  mainAxisSpacing: 16,
+                ),
+                itemCount: _data.length,
+                itemBuilder: (context, index) {
+                  final item = _data[index];
+                  return ExtensionItemCard(
+                    title: item.title,
+                    url: item.url,
+                    package: widget.package,
+                    cover: item.cover,
+                    update: item.update,
+                    headers: item.headers,
+                  );
+                },
+              ),
             ),
-            itemCount: _data.length,
-            itemBuilder: (context, index) {
-              final item = _data[index];
-              return ExtensionItemCard(
-                title: item.title,
-                url: item.url,
-                package: widget.package,
-                cover: item.cover,
-                update: item.update,
-                headers: item.headers,
-              );
-            },
-          ),
+            // Sin resultados: antes quedaba una pantalla vacía sin explicación.
+            if (!_isLoading && _data.isEmpty)
+              Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Text('common.no-result'.i18n),
+                ),
+              ),
+          ],
         ),
       ),
     );

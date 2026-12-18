@@ -1,6 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:get/get.dart';
@@ -22,6 +20,7 @@ import 'package:jiruhub/views/widgets/settings/settings_input_tile.dart';
 import 'package:jiruhub/views/widgets/settings/settings_radios_tile.dart';
 import 'package:jiruhub/views/widgets/settings/settings_switch_tile.dart';
 import 'package:jiruhub/views/widgets/settings/settings_tile.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class ExtensionSettingsPage extends StatefulWidget {
   const ExtensionSettingsPage({
@@ -67,7 +66,7 @@ class _ExtensionSettingsPageState extends State<ExtensionSettingsPage> {
               value,
             );
             setting.value = value;
-            if (Platform.isAndroid) {
+            if (kMobileUi) {
               // 如果是安卓，需要触发一下更新
               setState(() {});
             }
@@ -76,7 +75,7 @@ class _ExtensionSettingsPageState extends State<ExtensionSettingsPage> {
             return setting.value ?? setting.defaultValue;
           },
           buildSubtitle: () {
-            if (Platform.isAndroid) {
+            if (kMobileUi) {
               return '${setting.value ?? setting.defaultValue}\n${setting.description ?? ''}';
             }
             return setting.description ?? '';

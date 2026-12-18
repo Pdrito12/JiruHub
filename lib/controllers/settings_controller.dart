@@ -12,7 +12,7 @@ class SettingsController extends GetxController {
   final extensionLogWindowId = (-1).obs;
 
   final links = {
-    'Github': 'https://github.com/jephersonRD/JiruHub',
+    'Github': 'https://github.com/Pdrito12/JiruHub',
     'Youtube': 'https://www.youtube.com/@jephmd',
     'Website': 'https://jiruhub.js.org',
   };
@@ -125,7 +125,7 @@ class SettingsController extends GetxController {
 
   _getContributors() async {
     final res = await dio
-        .get("https://api.github.com/repos/jephersonRD/JiruHub/contributors");
+        .get("https://api.github.com/repos/Pdrito12/JiruHub/contributors");
     contributors.value = List.from(res.data)
         .where((element) => element["type"] == "User")
         .toList();

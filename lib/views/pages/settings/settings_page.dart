@@ -590,6 +590,7 @@ class _SettingsPageState extends State<SettingsPage> {
           image: AssetImage('assets/icon/logo.png'),
           width: 24,
           height: 24,
+          filterQuality: FilterQuality.high,
         ),
         title: "JiruHub",
         subTitle: "AGPL-3.0 License",

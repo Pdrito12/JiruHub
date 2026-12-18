@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
@@ -9,6 +10,7 @@ import 'package:jiruhub/controllers/watch/video_controller.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/layout.dart';
 import 'package:jiruhub/utils/router.dart';
+import 'package:jiruhub/utils/theme.dart';
 import 'package:jiruhub/views/pages/watch/video/video_player_cast.dart';
 import 'package:jiruhub/views/pages/watch/video/video_player_sidebar.dart';
 import 'package:jiruhub/views/widgets/cache_network_image.dart';
@@ -31,17 +33,17 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
   bool _showControls = true;
   double _currentBrightness = 0;
   double _currentVolume = 0;
-  // 是否是调整亮度
+  // Si se está ajustando el brillo
   bool _isBrightness = false;
-  // 是否正在调节
+  // Si se está ajustando algo
   bool _isAdjusting = false;
-  // 滑动时的进度
+  // Posición mientras se desliza
   Duration _position = Duration.zero;
-  // 是否左右滑动调整进度
+  // Si se busca deslizando
   bool _isSeeking = false;
-  // 是否长按加速
+  // Si se mantiene pulsado para acelerar
   bool _isLongPress = false;
-  // 定时器
+  // Temporizador
   Timer? _timer;
 
   _updateTimer() {
@@ -64,9 +66,14 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
 
   _init() async {
     _updateTimer();
-    VolumeController().showSystemUI = false;
-    _currentBrightness = await ScreenBrightness().current;
-    _currentVolume = await VolumeController().getVolume();
+    // Brillo y volumen solo existen en móvil; en la vista previa de teléfono
+    // (Windows) los plugins no están disponibles.
+    if (!Platform.isAndroid) return;
+    try {
+      VolumeController().showSystemUI = false;
+      _currentBrightness = await ScreenBrightness().current;
+      _currentVolume = await VolumeController().getVolume();
+    } catch (_) {}
   }
 
   @override
@@ -83,6 +90,7 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
 
   @override
   Widget build(BuildContext context) {
+    final viewPadding = MediaQuery.of(context).viewPadding;
     return DefaultTextStyle(
       style: const TextStyle(
         color: Colors.white,
@@ -91,7 +99,7 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
         data: ThemeData.dark(useMaterial3: true),
         child: Stack(
           children: [
-            // 字幕
+            // Subtítulos del reproductor
             Positioned.fill(
               child: Obx(
                 () {
@@ -118,9 +126,9 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
                 },
               ),
             ),
-            // 顶部提示
+            // Indicador de brillo/volumen
             Positioned(
-              top: 30,
+              top: 30 + viewPadding.top,
               left: 0,
               right: 0,
               child: Center(
@@ -181,7 +189,7 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
                 ),
               ),
             ),
-            // 手势层
+            // Gestos del reproductor
             Positioned.fill(
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
@@ -194,7 +202,7 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
                   _updateTimer();
                 },
                 onDoubleTapDown: (details) {
-                  // 如果左边点击快退，中间暂停，右边快进
+                  // Doble toque: retroceder/avanzar según el lado
                   final dx = details.localPosition.dx;
                   final width = LayoutUtils.width / 3;
                   if (dx < width) {
@@ -213,15 +221,15 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
                   _isBrightness =
                       details.localPosition.dx < LayoutUtils.width / 2;
                 },
-                // 左右两边上下滑动
+                // Deslizamiento vertical: brillo o volumen
                 onVerticalDragUpdate: (details) {
                   final add = details.delta.dy / 500;
-                  // 如果是左边调节亮度
+                  // Brillo
                   if (_isBrightness) {
                     _currentBrightness = (_currentBrightness - add).clamp(0, 1);
                     ScreenBrightness().setScreenBrightness(_currentBrightness);
                   }
-                  // 如果是右边调节音量
+                  // Volumen
                   else {
                     _currentVolume = (_currentVolume - add).clamp(0, 1);
                     VolumeController().setVolume(_currentVolume);
@@ -236,7 +244,7 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
                   _isAdjusting = false;
                   setState(() {});
                 },
-                // 左右滑动
+                // Deslizamiento horizontal: buscar en la línea de tiempo
                 onHorizontalDragUpdate: (details) {
                   double scale = 200000 / LayoutUtils.width;
                   Duration pos = _position +
@@ -270,7 +278,7 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
                 child: const SizedBox.expand(),
               ),
             ),
-            // 中间显示
+            // Mensajes y estado de carga
             Positioned.fill(
               child: Center(
                 child: Obx(() {
@@ -413,7 +421,7 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
                 }),
               ),
             ),
-            // 头部控制栏
+            // Barra superior
             if (_showControls)
               Positioned(
                 top: 0,
@@ -423,7 +431,7 @@ class _VideoPlayerMobileControlsState extends State<VideoPlayerMobileControls> {
                   controller: _c,
                 ),
               ),
-            // 底部控制栏
+            // Barra inferior
             if (_showControls)
               Positioned(
                 bottom: 0,
@@ -461,6 +469,7 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final viewPadding = MediaQuery.of(context).viewPadding;
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
@@ -472,16 +481,33 @@ class _Header extends StatelessWidget {
           ],
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      // Respeta el notch/cutout solo para los controles, no para el video.
+      padding: EdgeInsets.only(
+        left: 20 + viewPadding.left,
+        right: 20 + viewPadding.right,
+        top: 10 + viewPadding.top,
+        bottom: 10,
+      ),
       child: Row(
         children: [
-          IconButton(
-            icon: const Icon(Icons.arrow_back),
-            onPressed: () {
-              RouterUtils.pop();
-            },
+          Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: Material(
+              color: Colors.black45,
+              shape: const CircleBorder(),
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: RouterUtils.pop,
+                child: const Padding(
+                  padding: EdgeInsets.all(6),
+                  child: Icon(
+                    Icons.arrow_back,
+                    color: JiruColors.yellow,
+                  ),
+                ),
+              ),
+            ),
           ),
-          const SizedBox(width: 10),
           Expanded(
             child: Obx(() {
               final data = controller.playList[controller.index.value];
@@ -501,7 +527,8 @@ class _Header extends StatelessWidget {
                     episode,
                     style: const TextStyle(
                       fontSize: 14,
-                      fontWeight: FontWeight.w300,
+                      fontWeight: FontWeight.w500,
+                      color: JiruColors.yellow,
                       overflow: TextOverflow.ellipsis,
                     ),
                   ),
@@ -537,7 +564,7 @@ class _Header extends StatelessWidget {
               );
             },
           ),
-          // 设置按钮
+          // Ajustes del reproductor
           IconButton(
             icon: const Icon(Icons.settings),
             onPressed: () {
@@ -556,94 +583,63 @@ class _Footer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final viewPadding = MediaQuery.of(context).viewPadding;
+    const timeStyle = TextStyle(
+      fontSize: 12,
+      fontWeight: FontWeight.w500,
+      color: Colors.white70,
+    );
     return Container(
       decoration: const BoxDecoration(
         gradient: LinearGradient(
           begin: Alignment.bottomCenter,
           end: Alignment.topCenter,
           colors: [
+            Colors.black,
             Colors.black54,
             Colors.transparent,
           ],
+          stops: [0.0, 0.6, 1.0],
         ),
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
+      // Respeta el notch/cutout solo para los controles, no para el video.
+      padding: EdgeInsets.only(
+        left: 12 + viewPadding.left,
+        right: 12 + viewPadding.right,
+        top: 10,
+        bottom: 6 + viewPadding.bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
           _SeekBar(controller: controller),
-          const SizedBox(height: 10),
+          const SizedBox(height: 2),
+          // Fila de informaciÃ³n: tiempo, calidad y velocidad.
           Row(
             children: [
-              Obx(
-                () => IconButton(
-                  icon: const Icon(Icons.skip_previous),
-                  onPressed: controller.index.value > 0
-                      ? () {
-                          controller.index.value--;
-                        }
-                      : null,
-                ),
-              ),
-              Obx(() {
-                if (controller.isPlaying.value) {
-                  return IconButton(
-                    onPressed: controller.playOrPause,
-                    icon: const Icon(
-                      Icons.pause,
-                      size: 30,
-                    ),
-                  );
-                }
-                return IconButton(
-                  onPressed: controller.playOrPause,
-                  icon: const Icon(
-                    Icons.play_arrow,
-                    size: 30,
-                  ),
-                );
-              }),
-              Obx(
-                () => IconButton(
-                  icon: const Icon(Icons.skip_next),
-                  onPressed:
-                      controller.playList.length - 1 > controller.index.value
-                          ? () {
-                              controller.index.value++;
-                            }
-                          : null,
-                ),
-              ),
-              const SizedBox(width: 10),
-              // 播放进度
               Obx(() {
                 final position = controller.position.value;
                 return Text(
                   '${position.inMinutes}:${(position.inSeconds % 60).toString().padLeft(2, '0')}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w300,
-                  ),
+                  style: timeStyle,
                 );
               }),
-              const Text('/'),
+              const Text(' / ', style: timeStyle),
               Obx(() {
                 final duration = controller.duration.value;
                 return Text(
                   '${duration.inMinutes}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w300,
-                  ),
+                  style: timeStyle,
                 );
               }),
               const Spacer(),
+              // Calidad de video.
               Obx(() {
                 if (controller.currentQuality.value.isEmpty) {
                   return const SizedBox.shrink();
                 }
-                return FilledButton.tonal(
-                  onPressed: () {
+                return GestureDetector(
+                  onTap: () {
                     if (controller.qualityMap.isEmpty) {
                       controller.sendMessage(
                         Message(
@@ -656,28 +652,33 @@ class _Footer extends StatelessWidget {
                     }
                     controller.toggleSideBar(SidebarTab.qualitys);
                   },
-                  style: ButtonStyle(
-                    padding: MaterialStateProperty.all(
-                      const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 6),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
                     ),
-                  ),
-                  child: Text(
-                    controller.currentQuality.value,
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w300,
+                    decoration: BoxDecoration(
+                      color: Colors.black45,
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(color: JiruColors.yellow),
+                    ),
+                    child: Text(
+                      controller.currentQuality.value,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.bold,
+                        color: JiruColors.yellow,
+                      ),
                     ),
                   ),
                 );
               }),
-              const SizedBox(width: 10),
-              // 倍速
+              // Velocidad de reproducciÃ³n.
               Obx(
                 () => PopupMenuButton<double>(
                   initialValue: controller.currentSpeed.value,
+                  color: const Color(0xFF1A1A1A),
                   onSelected: (value) {
                     controller.currentSpeed.value = value;
                   },
@@ -686,42 +687,125 @@ class _Footer extends StatelessWidget {
                       for (final speed in controller.speedList)
                         PopupMenuItem(
                           value: speed,
-                          child: Text('${speed}x'),
+                          child: Text(
+                            '${speed}x',
+                            style: TextStyle(
+                              color: speed == controller.currentSpeed.value
+                                  ? JiruColors.yellow
+                                  : Colors.white,
+                            ),
+                          ),
                         ),
                     ];
                   },
-                  child: Text(
-                    '${controller.currentSpeed.value}x',
-                    style: const TextStyle(
-                      fontSize: 14,
-                      fontWeight: FontWeight.w300,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black45,
+                      borderRadius: BorderRadius.circular(30),
+                      border: Border.all(
+                        color: JiruColors.yellow.withValues(alpha: 0.6),
+                      ),
+                    ),
+                    child: Text(
+                      '${controller.currentSpeed.value}x',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: JiruColors.yellow,
+                      ),
                     ),
                   ),
                 ),
               ),
-              // torrent files
-              const SizedBox(width: 10),
+            ],
+          ),
+          const SizedBox(height: 4),
+          // Fila principal: anterior / reproducir / siguiente + opciones.
+          Row(
+            children: [
+              Obx(
+                () => IconButton(
+                  color: Colors.white,
+                  icon: const Icon(Icons.skip_previous),
+                  onPressed: controller.index.value > 0
+                      ? () {
+                          controller.index.value--;
+                        }
+                      : null,
+                ),
+              ),
+              Obx(() {
+                final playing = controller.isPlaying.value;
+                return Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: Material(
+                    color: JiruColors.yellow,
+                    shape: const CircleBorder(),
+                    child: InkWell(
+                      customBorder: const CircleBorder(),
+                      onTap: controller.playOrPause,
+                      child: Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Icon(
+                          playing ? Icons.pause : Icons.play_arrow,
+                          size: 28,
+                          color: Colors.black,
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+              Obx(
+                () => IconButton(
+                  color: Colors.white,
+                  icon: const Icon(Icons.skip_next),
+                  onPressed:
+                      controller.playList.length - 1 > controller.index.value
+                          ? () {
+                              controller.index.value++;
+                            }
+                          : null,
+                ),
+              ),
+              const Spacer(),
+              // Archivos del torrent (solo si hay).
               Obx(() {
                 if (controller.torrentMediaFileList.isEmpty) {
                   return const SizedBox.shrink();
                 }
                 return IconButton(
+                  color: Colors.white,
                   onPressed: () {
                     controller.toggleSideBar(SidebarTab.torrentFiles);
                   },
                   icon: const Icon(Icons.video_file),
                 );
               }),
+              // SubtÃ­tulos / pistas de audio.
               IconButton(
+                color: Colors.white,
                 onPressed: () {
                   controller.toggleSideBar(SidebarTab.tracks);
                 },
-                icon: const Icon(
-                  Icons.subtitles,
+                icon: const Icon(Icons.subtitles),
+              ),
+              // Ajuste de imagen.
+              Obx(
+                () => IconButton(
+                  color: Colors.white,
+                  tooltip: controller.videoFitLabel,
+                  onPressed: controller.cycleVideoFitMode,
+                  icon: Icon(controller.videoFitIcon),
                 ),
               ),
-              // 播放列表
+              // Lista de episodios.
               IconButton(
+                color: Colors.white,
                 icon: const Icon(Icons.playlist_play),
                 onPressed: () {
                   controller.toggleSideBar(SidebarTab.episodes);
@@ -778,6 +862,11 @@ class _SeekBarState extends State<_SeekBar> {
       child: SliderTheme(
         data: const SliderThemeData(
           trackHeight: 2,
+          activeTrackColor: JiruColors.yellow,
+          inactiveTrackColor: Colors.white24,
+          secondaryActiveTrackColor: JiruColors.yellow,
+          thumbColor: JiruColors.yellow,
+          overlayColor: Color(0x33FFC107),
           thumbShape: RoundSliderThumbShape(
             enabledThumbRadius: 6,
           ),

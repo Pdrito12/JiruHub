@@ -245,7 +245,7 @@
     },
     "upgrade": {
         "check-update": "Frissítések Keresése",
-        "new-version": "Új verzió: {version}",
+        "new-version": "nueva version 0.1.3 beta",
         "download": "Frissítés",
         "no-update": "Naprakész verzió",
         "not-now": "Nem most",

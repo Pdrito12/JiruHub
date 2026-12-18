@@ -219,7 +219,7 @@
   },
   "upgrade": {
     "check-update": "检查更新",
-    "new-version": "检测到新版本 {version}",
+    "new-version": "nueva version 0.1.3 beta",
     "download": "前往更新",
     "no-update": "已经是最新版本",
     "not-now": "暂不更新",

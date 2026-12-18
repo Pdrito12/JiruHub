@@ -125,7 +125,7 @@
   },
   "upgrade": {
     "check-update": "अपडेट देखें",
-    "new-version": "नई संस्करण {version} मिला",
+    "new-version": "nueva version 0.1.3 beta",
     "download": "अपडेट पर जाएं",
     "no-update": "पहले से ही नवीनतम संस्करण है",
     "not-now": "अभी नहीं",

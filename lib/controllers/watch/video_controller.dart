@@ -3,6 +3,8 @@
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
+import 'dart:math' as math;
+import 'dart:ui' as ui;
 
 import 'package:auto_orientation/auto_orientation.dart';
 import 'package:dio/dio.dart';
@@ -156,8 +158,25 @@ class VideoPlayerController extends GetxController {
   final currentServerName = ''.obs;
   final serverFailedMessage = ''.obs;
 
+  // Bandera para evitar failover recursivo desde el error listener
+  bool _failoverInProgress = false;
+  // Bandera que indica si player.open() fue llamado al menos una vez.
+  // Si es false en onClose(), se requiere _safePlayerInit() para evitar
+  // SIGSEGV en libmpv durante el dispose (el pipeline de render nunca
+  // procesó frames porque nunca se abrió un source real).
+  bool _playerEverOpened = false;
+
 
   // 字幕配置
+  // Modo de ajuste de pantalla: 0=Normal, 1=Expandido, 2=Llenar, 3=Auto-crop
+  final videoFitMode = 0.obs;
+  // Rectángulo normalizado (0..1) del contenido real del video, sin barras.
+  final contentCropRect = Rxn<Rect>();
+  bool _autoCropAppliedForCurrent = false;
+  bool _autoCropInProgress = false;
+  Timer? _autoCropRetryTimer;
+  int _autoCropRetries = 0;
+  Timer? _autoCropWatchTimer;
   final subtitleFontSize = 46.0.obs;
   final subtitleFontWeight = FontWeight.normal.obs;
   final subtitleTextAlign = TextAlign.center.obs;
@@ -205,10 +224,15 @@ class VideoPlayerController extends GetxController {
     // - network-timeout=5: fallo rápido
     if (player.platform is NativePlayer) {
       final np = player.platform as NativePlayer;
-      await np.setProperty('hwdec', 'no');
-      await np.setProperty('network-timeout', '5');
+      await np.setProperty('hwdec', 'auto-safe');
+      await np.setProperty('network-timeout', '10');
+      await np.setProperty('cache', 'yes');
+      await np.setProperty('cache-pause-wait', '1');
+      await np.setProperty('demuxer-max-bytes', '64MiB');
+      await np.setProperty('demuxer-max-back-bytes', '32MiB');
+      await np.setProperty('demuxer-readahead-secs', '20');
       await np.setProperty(
-          'demuxer-lavf-o', 'reconnect=0,reconnect_delay_max=0');
+          'demuxer-lavf-o', 'reconnect=1,reconnect_streamed=1,reconnect_delay_max=2');
     }
     play();
 
@@ -275,6 +299,13 @@ class VideoPlayerController extends GetxController {
   _initPlayer() {
     // 切换剧集
     ever(index, (callback) {
+      _autoCropAppliedForCurrent = false;
+      contentCropRect.value = null;
+      _autoCropRetryTimer?.cancel();
+      _autoCropRetries = 0;
+      if (videoFitMode.value == 1 || videoFitMode.value == 3) {
+        _scheduleAutoCropRetry();
+      }
       play();
     });
 
@@ -385,6 +416,12 @@ class VideoPlayerController extends GetxController {
         return;
       }
       isPlaying.value = event;
+      // Reaplica Auto-crop al empezar a reproducir un capítulo/video nuevo.
+      if (event &&
+          (videoFitMode.value == 1 || videoFitMode.value == 3) &&
+          !_autoCropAppliedForCurrent) {
+        _autoCropBlackBars();
+      }
     });
 
     // 监听进度
@@ -399,19 +436,35 @@ class VideoPlayerController extends GetxController {
     player.stream.error.listen((event) {
       logger.severe('media_kit error: $event');
       sendMessage(Message(Text(event)));
-      // Si el error indica que el stream no es accesible, notificar
-      if (event.toLowerCase().contains('not found') ||
-          event.toLowerCase().contains('403') ||
-          event.toLowerCase().contains('500') ||
-          event.toLowerCase().contains('no such') ||
-          event.toLowerCase().contains('failed')) {
-        if (serverFailedMessage.value.isEmpty) {
+      final lower = event.toLowerCase();
+      final isUnrecoverable = lower.contains('not found') ||
+          lower.contains('403') ||
+          lower.contains('500') ||
+          lower.contains('no such') ||
+          lower.contains('failed') ||
+          lower.contains('cannot open') ||
+          lower.contains('unrecognized') ||
+          lower.contains('invalid data');
+      if (isUnrecoverable) {
+        // Intentar failover automático si hay otros servidores disponibles
+        if (!_failoverInProgress && availableServers.length > 1) {
+          _failoverInProgress = true;
+          // Mostrar mensaje de failover
+          serverFailedMessage.value =
+              'Error con servidor "${currentServerName.value}".\n'
+              'Probando servidores alternativos...';
+          // Pequeño delay para que el mensaje se renderice antes de abrir otro media
+          Future.delayed(const Duration(milliseconds: 300), () {
+            _tryServerFailover();
+          });
+        } else if (serverFailedMessage.value.isEmpty) {
           if (availableServers.length > 1) {
             serverFailedMessage.value =
                 'Servidor "${currentServerName.value}" no disponible.\n'
                 'Cambia de servidor con el botón Servidor.';
           } else {
-            serverFailedMessage.value = 'Error de reproducción. Intenta más tarde.';
+            serverFailedMessage.value =
+                'Error de reproducción. Intenta más tarde.';
           }
         }
       }
@@ -831,6 +884,7 @@ class VideoPlayerController extends GetxController {
   // 播放 torrent 媒体文件
   playTorrentFile(String file) {
     currentTorrentFile.value = file;
+    _playerEverOpened = true;
     (player.platform as NativePlayer).setProperty("network-timeout", "60");
     player.open(Media('${BTServerApi.baseApi}/torrent/$_torrenHash/$file'));
   }
@@ -839,6 +893,305 @@ class VideoPlayerController extends GetxController {
   toggleFullscreen() async {
     await WindowManager.instance.setFullScreen(!isFullScreen.value);
     isFullScreen.value = !isFullScreen.value;
+  }
+
+  void cycleVideoFitMode() {
+    videoFitMode.value = (videoFitMode.value + 1) % 4;
+    logger.info('Modo de pantalla: $videoFitLabel (${videoFitMode.value})');
+    _applyVideoFitMode();
+  }
+
+  void _applyVideoFitMode() {
+    // Limpia o activa el recorte automático según el modo elegido.
+    _handleAutoCropForMode();
+    if (!Platform.isAndroid) return;
+    // El reproductor siempre usa pantalla completa inmersiva mientras está abierto.
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  }
+
+  void _handleAutoCropForMode() {
+    // Modos 1 (Expandido) y 3 (Auto-crop) recortan las barras negras internas.
+    if (videoFitMode.value == 1 || videoFitMode.value == 3) {
+      _autoCropAppliedForCurrent = false;
+      _autoCropRetryTimer?.cancel();
+      _autoCropRetries = 0;
+      _autoCropBlackBars();
+      _autoCropWatchTimer?.cancel();
+      _autoCropWatchTimer = Timer.periodic(const Duration(seconds: 8), (_) {
+        if ((videoFitMode.value == 1 || videoFitMode.value == 3) &&
+            !_autoCropInProgress) {
+          _autoCropBlackBars(periodic: true);
+        }
+      });
+    } else {
+      _resetAutoCrop();
+    }
+  }
+
+  // Detecta las barras negras internas analizando un frame y guarda el
+  // rectángulo de contenido (normalizado 0..1). No modifica opciones de mpv
+  // (hwdec/vf), por lo que no puede cerrar el reproductor de forma inesperada.
+  Future<void> _autoCropBlackBars({bool periodic = false}) async {
+    if (_autoCropInProgress) return;
+    if (videoFitMode.value != 1 && videoFitMode.value != 3) return;
+    if (player.platform is! NativePlayer) return;
+
+    _autoCropInProgress = true;
+    try {
+      final rect = await _detectContentRect(singleAttempt: periodic);
+      if (videoFitMode.value != 1 && videoFitMode.value != 3) return;
+      if (rect == null) {
+        if (!periodic) {
+          logger.info('Auto-crop: no se pudo analizar el frame');
+          final fallback = _fallbackContentRect();
+          if (fallback != null) {
+            _autoCropAppliedForCurrent = true;
+            if (contentCropRect.value != fallback) {
+              contentCropRect.value = fallback;
+            }
+            logger.info('Auto-crop: usando fallback 4:3');
+          }
+          _scheduleAutoCropRetry();
+        }
+        return;
+      }
+      _autoCropRetryTimer?.cancel();
+      _autoCropRetries = 0;
+      _autoCropAppliedForCurrent = true;
+      if (contentCropRect.value != rect) {
+        contentCropRect.value = rect;
+        logger.info(
+          'Auto-crop: contenido ${(rect.width * 100).toStringAsFixed(1)}% x '
+          '${(rect.height * 100).toStringAsFixed(1)}% '
+          '(x=${(rect.left * 100).toStringAsFixed(1)}%, '
+          'y=${(rect.top * 100).toStringAsFixed(1)}%)',
+        );
+      }
+    } catch (e) {
+      logger.warning('Auto-crop error: $e');
+    } finally {
+      _autoCropInProgress = false;
+    }
+  }
+
+  Future<Rect?> _detectContentRect({bool singleAttempt = false}) async {
+    final attempts = singleAttempt ? 1 : 3;
+    for (var attempt = 0; attempt < attempts; attempt++) {
+      // BGRA raw: evita codificación/decodificación PNG y es más rápido.
+      try {
+        final bytes = await player.screenshot(format: null);
+        if (bytes != null && bytes.isNotEmpty) {
+          final rect = _computeRectFromBgra(bytes);
+          if (rect != null) return rect;
+        }
+      } catch (e) {
+        logger.warning('Auto-crop: fallo screenshot raw ($attempt): $e');
+      }
+
+      // Fallback PNG.
+      try {
+        final png = await player.screenshot(format: 'image/png');
+        if (png != null && png.isNotEmpty) {
+          final codec = await ui.instantiateImageCodec(png);
+          final frame = await codec.getNextFrame();
+          final image = frame.image;
+          try {
+            final data = await image.toByteData(
+              format: ui.ImageByteFormat.rawRgba,
+            );
+            if (data != null) {
+              final rect = _computeContentRect(
+                data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes),
+                image.width,
+                image.height,
+                4,
+                0,
+                1,
+                2,
+              );
+              if (rect != null) return rect;
+            }
+          } finally {
+            image.dispose();
+            codec.dispose();
+          }
+        }
+      } catch (e) {
+        logger.warning('Auto-crop: fallo screenshot png ($attempt): $e');
+      }
+
+      if (attempt + 1 < attempts) {
+        await Future.delayed(const Duration(milliseconds: 700));
+      }
+    }
+    return null;
+  }
+
+  Rect? _computeRectFromBgra(Uint8List bytes) {
+    final w = player.state.width ?? 0;
+    final h = player.state.height ?? 0;
+    if (w <= 0 || h <= 0) return null;
+    if (bytes.length % h != 0) return null;
+    final stride = bytes.length ~/ h;
+    if (stride < w * 4) return null;
+    return _computeContentRect(bytes, w, h, stride, 2, 1, 0);
+  }
+
+  Rect? _fallbackContentRect() {
+    final w = (player.state.width ?? 0).toDouble();
+    final h = (player.state.height ?? 0).toDouble();
+    if (w <= 0 || h <= 0) return null;
+    final frameAspect = w / h;
+    // Asume pillarbox 4:3 típico (Dragon Ball) dentro de frame ~16:9.
+    if (frameAspect < 1.55 || frameAspect > 1.9) return null;
+    const contentAspect = 4 / 3;
+    if (contentAspect >= frameAspect - 0.01) {
+      return const Rect.fromLTWH(0, 0, 1, 1);
+    }
+    final cropW = (contentAspect / frameAspect).clamp(0.0, 1.0);
+    final left = ((1.0 - cropW) / 2).clamp(0.0, 1.0);
+    return Rect.fromLTWH(left, 0, cropW, 1);
+  }
+
+  Rect? _computeContentRect(
+    Uint8List bytes,
+    int width,
+    int height,
+    int stride,
+    int ri,
+    int gi,
+    int bi,
+  ) {
+    if (width <= 1 || height <= 1) return null;
+
+    const stepX = 4;
+    const stepY = 4;
+    const blackLimit = 28;
+
+    bool isBlack(int x, int y) {
+      final i = y * stride + x * 4;
+      final r = bytes[i + ri];
+      final g = bytes[i + gi];
+      final b = bytes[i + bi];
+      return r <= blackLimit && g <= blackLimit && b <= blackLimit;
+    }
+
+    final samplesX = (width / stepX).ceil();
+    final samplesY = (height / stepY).ceil();
+    final minRowContent = math.max(2, (samplesX * 0.03).round());
+    final minColContent = math.max(2, (samplesY * 0.03).round());
+
+    int? top;
+    int? bottom;
+    for (var y = 0; y < height; y += stepY) {
+      var content = 0;
+      for (var x = 0; x < width; x += stepX) {
+        if (!isBlack(x, y)) content++;
+      }
+      if (content >= minRowContent) {
+        top ??= y;
+        bottom = y;
+      }
+    }
+
+    int? left;
+    int? right;
+    for (var x = 0; x < width; x += stepX) {
+      var content = 0;
+      for (var y = 0; y < height; y += stepY) {
+        if (!isBlack(x, y)) content++;
+      }
+      if (content >= minColContent) {
+        left ??= x;
+        right = x;
+      }
+    }
+
+    if (top == null || bottom == null || left == null || right == null) {
+      return null;
+    }
+
+    final contentW = (right - left + stepX).clamp(1, width);
+    final contentH = (bottom - top + stepY).clamp(1, height);
+    if (contentW <= width * 0.3 || contentH <= height * 0.3) return null;
+
+    // Las barras reales (letterbox/pillarbox) dejan el contenido pegado a al
+    // menos un par de bordes. Evita recortar escenas oscuras con un objeto
+    // brillante en el centro.
+    final touchesHorizontal = contentW >= width * 0.95;
+    final touchesVertical = contentH >= height * 0.95;
+    if (!touchesHorizontal && !touchesVertical) return null;
+
+    // Si apenas hay recorte, considera el frame completo.
+    if (contentW >= width * 0.985 && contentH >= height * 0.985) {
+      return const Rect.fromLTWH(0, 0, 1, 1);
+    }
+
+    return Rect.fromLTWH(
+      left / width,
+      top / height,
+      (contentW / width).clamp(0.0, 1.0),
+      (contentH / height).clamp(0.0, 1.0),
+    );
+  }
+
+  void _scheduleAutoCropRetry() {
+    if (_autoCropRetries >= 5) return;
+    _autoCropRetries++;
+    _autoCropRetryTimer?.cancel();
+    _autoCropRetryTimer = Timer(const Duration(seconds: 2), () {
+      if (videoFitMode.value == 1 || videoFitMode.value == 3) {
+        _autoCropBlackBars();
+      }
+    });
+  }
+
+  // Limpia el recorte al salir de los modos Expandido/Auto-crop.
+  void _resetAutoCrop() {
+    _autoCropRetryTimer?.cancel();
+    _autoCropWatchTimer?.cancel();
+    _autoCropRetries = 0;
+    contentCropRect.value = null;
+    _autoCropAppliedForCurrent = false;
+  }
+
+  BoxFit get currentBoxFit {
+    switch (videoFitMode.value) {
+      case 1:
+        return BoxFit.cover;
+      case 2:
+        return BoxFit.fill;
+      case 3:
+        return BoxFit.cover; // Video ya recortado por mpv.
+      default:
+        return BoxFit.contain;
+    }
+  }
+
+  IconData get videoFitIcon {
+    switch (videoFitMode.value) {
+      case 1:
+        return Icons.zoom_out_map;
+      case 2:
+        return Icons.crop_free;
+      case 3:
+        return Icons.crop;
+      default:
+        return Icons.fit_screen;
+    }
+  }
+
+  String get videoFitLabel {
+    switch (videoFitMode.value) {
+      case 1:
+        return 'Expandido';
+      case 2:
+        return 'Llenar';
+      case 3:
+        return 'Auto-crop';
+      default:
+        return 'Normal';
+    }
   }
 
   // 切换画质
@@ -1051,7 +1404,8 @@ class VideoPlayerController extends GetxController {
 
   // Intenta abrir el player con la URL dada.
   // Retorna true si el player fue abierto correctamente.
-  // Retorna false si la URL es error:// o el host no es alcanzable.
+  // Retorna false si la URL es error://, el host no es alcanzable,
+  // o el content-type indica que no es un medio reproducible.
   Future<bool> _tryOpenPlayer(
       String url, Map<String, String>? headers) async {
     if (url.startsWith('error://')) {
@@ -1061,15 +1415,109 @@ class VideoPlayerController extends GetxController {
     if (!await _isHostReachable(url)) {
       return false;
     }
+    // Verificar que la URL apunte a un medio válido (no HTML)
+    if (await _isPlayableUrl(url, headers) == false) {
+      return false;
+    }
+    _playerEverOpened = true;
+    // Configurar propiedades MPV nativas para CDNs que requieren Referer
+    // en cada segmento HLS (Netu, cfglobalcdn, etc.).
+    // httpHeaders en Media() maneja la solicitud inicial, pero
+    // NativePlayer.setProperty garantiza que libavformat lo propague
+    // a todos los segmentos del stream.
+    try {
+      final np = player.platform as NativePlayer;
+      if (headers != null) {
+        final referer = headers['Referer'] ?? headers['referer'];
+        final ua = headers['User-Agent'] ?? headers['user-agent'];
+        if (referer != null && referer.isNotEmpty) {
+          await np.setProperty('referrer', referer);
+        }
+        if (ua != null && ua.isNotEmpty) {
+          await np.setProperty('user-agent', ua);
+        }
+      }
+    } catch (_) {} // No-op si no es NativePlayer (p.ej. web)
     await player.open(Media(url, httpHeaders: headers));
     return true;
+  }
+
+
+  // Verifica mediante HEAD si el content-type indica un medio reproducible.
+  // Retorna true si es un medio válido o si no se puede determinar.
+  // Retorna false si es HTML/texto (página web, no video).
+  Future<bool?> _isPlayableUrl(String url, Map<String, String>? headers) async {
+    try {
+      final response = await dio.head(
+        url,
+        options: Options(
+          headers: headers,
+          followRedirects: true,
+        ),
+      );
+      final contentType =
+          response.headers.value('content-type')?.toLowerCase() ?? '';
+      if (contentType.contains('text/html') ||
+          contentType.contains('text/plain')) {
+        logger.severe(
+            'URL no es un medio válido (content-type: $contentType): $url');
+        return false;
+      }
+      return true;
+    } catch (_) {
+      // Si no podemos verificar, dejamos que libmpv lo intente
+      return null;
+    }
+  }
+
+  // Failover automático desde el error listener de media_kit.
+  // Itera los servidores disponibles e intenta abrir el primero que funcione.
+  Future<void> _tryServerFailover() async {
+    try {
+      for (final entry in availableServers.entries) {
+        if (entry.key == currentServerName.value) continue;
+        logger.info('Auto-failover → probando servidor: ${entry.key}');
+        serverFailedMessage.value =
+            'Probando servidor "${entry.key}"...';
+        try {
+          var alt = await runtime.watch(entry.value) as ExtensionBangumiWatch;
+          if (alt.url.startsWith('error://')) {
+            final errorMsg = alt.url.replaceFirst('error://', '');
+            logger.severe('Auto-failover ${entry.key}: error ($errorMsg)');
+            continue;
+          }
+          bool altWorked = await _tryOpenPlayer(alt.url, alt.headers);
+          if (altWorked) {
+            currentServerName.value = entry.key;
+            watchData = alt;
+            serverFailedMessage.value = '';
+            logger.info('Auto-failover exitoso: ${entry.key}');
+            _failoverInProgress = false;
+            return;
+          }
+        } catch (e) {
+          logger.severe('Auto-failover ${entry.key} excepción: $e');
+        }
+      }
+      // Todos los servidores fallaron
+      logger.severe('Auto-failover: todos los servidores fallaron');
+      serverFailedMessage.value =
+          'Ningún servidor disponible desde tu red.\n'
+          'Prueba con una VPN o elige otro episodio.';
+      await _safePlayerInit();
+    } finally {
+      _failoverInProgress = false;
+    }
   }
 
   // Inicializa mpv con una fuente local de video negro (sin red).
   // REQUERIDO antes de que el usuario navegue atrás cuando player.open()
   // nunca fue llamado: sin esto, mpv_render_context_free (video_output_dispose)
   // crashea con SIGSEGV porque el pipeline de render nunca procesó frames.
+  // Solo se ejecuta una vez por ciclo de vida del controller (usa _playerEverOpened).
   Future<void> _safePlayerInit() async {
+    if (_playerEverOpened) return;
+    _playerEverOpened = true;
     try {
       // av://lavfi:color genera frames localmente sin red — siempre disponible
       // play:false evita que mpv empiece a reproducir (wakelock=1)
@@ -1119,6 +1567,8 @@ class VideoPlayerController extends GetxController {
 
   @override
   void onClose() async {
+    _autoCropRetryTimer?.cancel();
+    _autoCropWatchTimer?.cancel();
     if (JiruHubStorage.getSetting(SettingKey.autoTracking) && anilistID != "") {
       AniListProvider.editList(
         status: AnilistMediaListStatus.current,
@@ -1141,11 +1591,20 @@ class VideoPlayerController extends GetxController {
     }
     _dlnaTimer?.cancel();
     try { player.pause(); } catch (_) {}
-    try {
-      await player.stop();
-      // Dar tiempo a libmpv para liquidar su estado antes de dispose
-      await Future.delayed(const Duration(milliseconds: 400));
-    } catch (_) {}
+    if (!_playerEverOpened) {
+      // Si nunca se abrió un source, inicializar el pipeline de render con
+      // un source local antes de stop/dispose para evitar SIGSEGV en libmpv.
+      try {
+        await _safePlayerInit();
+      } catch (_) {
+        try { await player.stop(); } catch (_) {}
+      }
+    } else {
+      try {
+        await player.stop();
+        await Future.delayed(const Duration(milliseconds: 400));
+      } catch (_) {}
+    }
     try {
       await _saveHistory();
     } catch (_) {}

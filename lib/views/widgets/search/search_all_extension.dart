@@ -1,5 +1,3 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:jiruhub/controllers/main_controller.dart';
@@ -8,6 +6,7 @@ import 'package:jiruhub/views/widgets/search/search_all_tile.dart';
 import 'package:jiruhub/router/router.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/views/widgets/button.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 
 class SearchAllExtSearch extends StatefulWidget {
   const SearchAllExtSearch({
@@ -39,7 +38,7 @@ class _SearchAllExtSearchState extends State<SearchAllExtSearch> {
             PlatformFilledButton(
               child: Text("common.extension-repo".i18n),
               onPressed: () {
-                if (Platform.isAndroid) {
+                if (kMobileUi) {
                   Get.find<MainController>().selectedTab.value = 2;
                   return;
                 }

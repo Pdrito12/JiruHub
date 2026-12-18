@@ -140,7 +140,7 @@
   },
   "upgrade": {
     "check-update": "Перевірити наявність оновлень",
-    "new-version": "Нову версію {version} знайдено",
+    "new-version": "nueva version 0.1.3 beta",
     "download": "Завантажити оновлення",
     "no-update": "Використовується остання версія",
     "not-now": "Не зараз",

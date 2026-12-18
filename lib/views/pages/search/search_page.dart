@@ -7,6 +7,8 @@ import 'package:jiruhub/views/pages/search/extension_searcher_page.dart';
 import 'package:jiruhub/views/widgets/search/search_all_extension.dart';
 import 'package:jiruhub/router/router.dart';
 import 'package:jiruhub/utils/i18n.dart';
+import 'package:jiruhub/utils/theme.dart';
+import 'package:jiruhub/views/widgets/jiru_pill_button.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 import 'package:jiruhub/views/widgets/search_appbar.dart';
 
@@ -118,6 +120,11 @@ class _SearchPageState extends State<SearchPage> {
 
   Widget _buildDesktopSearch(BuildContext context) {
     final suffix = Row(mainAxisSize: MainAxisSize.min, children: [
+      const Icon(
+        Icons.search,
+        size: 18,
+        color: JiruColors.yellow,
+      ),
       Padding(
         padding: const EdgeInsetsDirectional.only(start: 2.0),
         child: fluent.IconButton(
@@ -148,6 +155,12 @@ class _SearchPageState extends State<SearchPage> {
               children: [
                 Row(
                   children: [
+                    const Icon(
+                      Icons.search,
+                      color: JiruColors.yellow,
+                      size: 24,
+                    ),
+                    const SizedBox(width: 8),
                     Text(
                       'common.search'.i18n,
                       style: const TextStyle(
@@ -160,58 +173,41 @@ class _SearchPageState extends State<SearchPage> {
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
-                  height: 30,
+                  height: 38,
                   child: Row(
                     children: [
                       Expanded(
                           child: ListView(
                         scrollDirection: Axis.horizontal,
                         children: [
-                          fluent.ToggleButton(
-                            checked: c.cuurentExtensionType.value == null,
-                            onChanged: (value) {
-                              if (value) {
-                                c.getRuntime();
-                              }
-                            },
-                            child: Row(
-                              children: [
-                                Text("search.all".i18n),
-                              ],
-                            ),
+                          JiruPillButton(
+                            label: "search.all".i18n,
+                            selected: c.cuurentExtensionType.value == null,
+                            onTap: () => c.getRuntime(),
                           ),
                           const SizedBox(width: 8),
-                          fluent.ToggleButton(
-                            checked: c.cuurentExtensionType.value ==
+                          JiruPillButton(
+                            label: 'extension-type.video'.i18n,
+                            selected: c.cuurentExtensionType.value ==
                                 ExtensionType.bangumi,
-                            onChanged: (value) {
-                              if (value) {
-                                c.getRuntime(type: ExtensionType.bangumi);
-                              }
-                            },
-                            child: Text('extension-type.video'.i18n),
+                            onTap: () =>
+                                c.getRuntime(type: ExtensionType.bangumi),
                           ),
                           const SizedBox(width: 8),
-                          fluent.ToggleButton(
-                            checked: c.cuurentExtensionType.value ==
+                          JiruPillButton(
+                            label: 'extension-type.comic'.i18n,
+                            selected: c.cuurentExtensionType.value ==
                                 ExtensionType.manga,
-                            onChanged: (value) {
-                              if (value) {
-                                c.getRuntime(type: ExtensionType.manga);
-                              }
-                            },
-                            child: Text('extension-type.comic'.i18n),
+                            onTap: () =>
+                                c.getRuntime(type: ExtensionType.manga),
                           ),
                           const SizedBox(width: 8),
-                          fluent.ToggleButton(
-                            checked: c.cuurentExtensionType.value ==
+                          JiruPillButton(
+                            label: 'extension-type.novel'.i18n,
+                            selected: c.cuurentExtensionType.value ==
                                 ExtensionType.fikushon,
-                            onChanged: (value) {
-                              if (value) {
-                                c.getRuntime(type: ExtensionType.fikushon);
-                              }
-                            },
-                            child: Text('extension-type.novel'.i18n),
+                            onTap: () =>
+                                c.getRuntime(type: ExtensionType.fikushon),
                           ),
                         ],
                       )),
@@ -223,7 +219,7 @@ class _SearchPageState extends State<SearchPage> {
                               TextEditingController(text: c.search.value),
                           placeholder: "search.hint-text".i18n,
                           suffix: suffix,
-                          suffixMode: fluent.OverlayVisibilityMode.editing,
+                          suffixMode: fluent.OverlayVisibilityMode.always,
                           onChanged: (value) {
                             if (value.isEmpty) {
                               c.search.value = '';

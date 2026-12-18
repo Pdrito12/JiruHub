@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 # =============================================================================
 #  JiruHub Installer — Linux/macOS
-#  Uso: curl -fsSL https://raw.githubusercontent.com/jephersonRD/JiruHub/main/jiru-install/install.sh | bash
+#  Uso: curl -fsSL https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.sh | bash
 # =============================================================================
 
 set -euo pipefail
 
 # ─── Configuración ─────────────────────────────────────────────────────────
-REPO_OWNER="jephersonRD"
+REPO_OWNER="Pdrito12"
 REPO_NAME="JiruHub"
 API_URL="https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/releases/latest"
 INSTALL_DIR="${HOME}/.local/share/JiruHub"

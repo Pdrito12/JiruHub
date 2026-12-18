@@ -1,7 +1,7 @@
 ﻿<#
  ==============================================================================
   JiruHub Installer — Windows (PowerShell 5.1+)
-  Uso: irm https://raw.githubusercontent.com/jephersonRD/JiruHub/main/jiru-install/install.ps1 | iex
+  Uso: irm https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.ps1 | iex
   O:  Invoke-RestMethod https://... | Invoke-Expression
  ==============================================================================
 #>
@@ -26,7 +26,7 @@ if ($PSVersionTable.PSVersion.Major -lt 6) {
 }
 
 # ─── Configuración ─────────────────────────────────────────────────────────
-$RepoOwner    = "jephersonRD"
+$RepoOwner    = "Pdrito12"
 $RepoName     = "JiruHub"
 $ApiUrl       = "https://api.github.com/repos/$RepoOwner/$RepoName/releases/latest"
 $InstallDir   = "$env:LOCALAPPDATA\JiruHub"

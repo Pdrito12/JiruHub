@@ -6,8 +6,9 @@ import 'package:get/get.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:jiruhub/controllers/watch/video_controller.dart';
-import 'package:jiruhub/router/router.dart';
 import 'package:jiruhub/utils/i18n.dart';
+import 'package:jiruhub/utils/router.dart';
+import 'package:jiruhub/utils/theme.dart';
 import 'package:jiruhub/views/widgets/cache_network_image.dart';
 import 'package:jiruhub/views/widgets/watch/playlist.dart';
 import 'package:window_manager/window_manager.dart';
@@ -70,9 +71,7 @@ class _VideoPlayerDesktopControlsState
         _updateTimer();
       },
       child: FluentTheme(
-        data: FluentThemeData(
-          brightness: Brightness.dark,
-        ),
+        data: jiruFluentTheme(Brightness.dark),
         child: KeyboardListener(
           focusNode: _focusNode,
           autofocus: true,
@@ -140,13 +139,12 @@ class _VideoPlayerDesktopControlsState
                                         ),
                                         title:
                                             Text('common.error-message'.i18n),
-
                                         content: SelectableText(_c.error.value),
                                         actions: [
                                           Button(
                                             child: Text('common.close'.i18n),
                                             onPressed: () {
-                                              router.pop();
+                                              RouterUtils.pop();
                                             },
                                           ),
                                         ],
@@ -236,7 +234,7 @@ class _VideoPlayerDesktopControlsState
                           if (_c.isFullScreen.value) {
                             WindowManager.instance.setFullScreen(false);
                           }
-                          router.pop();
+                          RouterUtils.pop();
                         },
                       ),
                     ),
@@ -268,13 +266,13 @@ class _VideoPlayerDesktopControlsState
                                 ),
                                 const SizedBox(width: 16),
                                 Text(
-                                    msg,
-                                    style: const TextStyle(
-                                      fontSize: 15,
-                                      color: Colors.white,
-                                      height: 1.5,
-                                    ),
+                                  msg,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    color: Colors.white,
+                                    height: 1.5,
                                   ),
+                                ),
                                 const SizedBox(width: 16),
                                 IconButton(
                                   icon: const Icon(
@@ -299,7 +297,6 @@ class _VideoPlayerDesktopControlsState
                   ],
                 ),
               ),
-
             ],
           ),
         ),
@@ -366,7 +363,8 @@ class _HeaderState extends State<_Header> {
                       widget.episode,
                       style: const TextStyle(
                         fontSize: 14,
-                        fontWeight: FontWeight.w300,
+                        fontWeight: FontWeight.w500,
+                        color: JiruColors.yellow,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
@@ -398,10 +396,14 @@ class _HeaderState extends State<_Header> {
               },
             ),
             const SizedBox(width: 10),
-            IconButton(
-              onPressed: widget.onClose,
-              icon: const Icon(
-                FluentIcons.chevron_down,
+            Tooltip(
+              message: 'common.close'.i18n,
+              child: IconButton(
+                onPressed: widget.onClose,
+                icon: const Icon(
+                  FluentIcons.chrome_close,
+                  color: JiruColors.yellow,
+                ),
               ),
             ),
           ],
@@ -437,7 +439,8 @@ class _Footer extends StatelessWidget {
                         '${position.inMinutes}:${(position.inSeconds % 60).toString().padLeft(2, '0')}',
                         style: const TextStyle(
                           fontSize: 14,
-                          fontWeight: FontWeight.w300,
+                          fontWeight: FontWeight.w600,
+                          color: JiruColors.yellow,
                         ),
                       );
                     }
@@ -601,6 +604,19 @@ class _Footer extends StatelessWidget {
                           _Episode(controller: controller),
 
                           const SizedBox(width: 10),
+                          Obx(
+                            () => IconButton(
+                              onPressed: controller.cycleVideoFitMode,
+                              icon: Icon(
+                                controller.videoFitMode.value == 0
+                                    ? FluentIcons.fit_page
+                                    : controller.videoFitMode.value == 1
+                                        ? FluentIcons.full_screen
+                                        : FluentIcons.page,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 10),
                           // 全屏
                           Obx(
                             () => IconButton(
@@ -687,7 +703,7 @@ class _VolumeState extends State<_Volume> {
             dismissOnPointerMoveAway: true,
             builder: (context) {
               return FluentTheme(
-                data: FluentThemeData.dark(),
+                data: jiruFluentTheme(Brightness.dark),
                 child: FlyoutContent(
                   useAcrylic: true,
                   child: Padding(
@@ -766,7 +782,7 @@ class _EpisodeState extends State<_Episode> {
   @override
   Widget build(BuildContext context) {
     return FluentTheme(
-      data: FluentThemeData.dark(),
+      data: jiruFluentTheme(Brightness.dark),
       child: FlyoutTarget(
         controller: controller,
         child: IconButton(
@@ -777,7 +793,7 @@ class _EpisodeState extends State<_Episode> {
               dismissOnPointerMoveAway: true,
               builder: (context) {
                 return FluentTheme(
-                  data: FluentThemeData.dark(),
+                  data: jiruFluentTheme(Brightness.dark),
                   child: FlyoutContent(
                     padding: const EdgeInsets.all(0),
                     useAcrylic: true,
@@ -794,7 +810,7 @@ class _EpisodeState extends State<_Episode> {
                         selectIndex: widget.controller.index.value,
                         onChange: (value) {
                           widget.controller.index.value = value;
-                          router.pop();
+                          RouterUtils.pop();
                         },
                       ),
                     ),
@@ -847,7 +863,7 @@ class _QualityState extends State<_Quality> {
             dismissOnPointerMoveAway: true,
             builder: (context) {
               return FluentTheme(
-                data: FluentThemeData.dark(),
+                data: jiruFluentTheme(Brightness.dark),
                 child: FlyoutContent(
                   useAcrylic: true,
                   child: Container(
@@ -865,7 +881,7 @@ class _QualityState extends State<_Quality> {
                               widget.controller.switchQuality(
                                 quality.value,
                               );
-                              router.pop();
+                              RouterUtils.pop();
                             },
                           ),
                       ],
@@ -913,7 +929,7 @@ class _TrackState extends State<_Track> {
             dismissOnPointerMoveAway: true,
             builder: (context) {
               return FluentTheme(
-                data: FluentThemeData.dark(),
+                data: jiruFluentTheme(Brightness.dark),
                 child: FlyoutContent(
                   useAcrylic: true,
                   padding: const EdgeInsets.all(0),
@@ -944,7 +960,7 @@ class _TrackState extends State<_Track> {
                             widget.controller.setSubtitleTrack(
                               SubtitleTrack.no(),
                             );
-                            router.pop();
+                            RouterUtils.pop();
                           },
                         ),
                         ListTile.selectable(
@@ -964,7 +980,7 @@ class _TrackState extends State<_Track> {
                               widget.controller.setSubtitleTrack(
                                 subtitle,
                               );
-                              router.pop();
+                              RouterUtils.pop();
                             },
                           ),
                         // 来自视频的字幕
@@ -982,7 +998,7 @@ class _TrackState extends State<_Track> {
                                 widget.controller.setSubtitleTrack(
                                   subtitle,
                                 );
-                                router.pop();
+                                RouterUtils.pop();
                               },
                             ),
                         const SizedBox(height: 10),
@@ -1010,7 +1026,7 @@ class _TrackState extends State<_Track> {
                                 widget.controller.player.setAudioTrack(
                                   audio,
                                 );
-                                router.pop();
+                                RouterUtils.pop();
                               },
                             ),
                       ],
@@ -1058,7 +1074,7 @@ class _TorrentFilesState extends State<_TorrentFiles> {
             dismissOnPointerMoveAway: true,
             builder: (context) {
               return FluentTheme(
-                data: FluentThemeData.dark(),
+                data: jiruFluentTheme(Brightness.dark),
                 child: FlyoutContent(
                   useAcrylic: true,
                   padding: const EdgeInsets.all(0),
@@ -1082,7 +1098,7 @@ class _TorrentFilesState extends State<_TorrentFiles> {
                                     file,
                             onPressed: () {
                               widget.controller.playTorrentFile(file);
-                              router.pop();
+                              RouterUtils.pop();
                             },
                           ),
                       ],
@@ -1130,7 +1146,7 @@ class _SpeedState extends State<_Speed> {
             dismissOnPointerMoveAway: true,
             builder: (context) {
               return FluentTheme(
-                data: FluentThemeData.dark(),
+                data: jiruFluentTheme(Brightness.dark),
                 child: FlyoutContent(
                   useAcrylic: true,
                   padding: const EdgeInsets.all(0),
@@ -1153,7 +1169,7 @@ class _SpeedState extends State<_Speed> {
                             onPressed: () {
                               widget.controller.player.setRate(speed);
                               widget.controller.currentSpeed.value = speed;
-                              router.pop();
+                              RouterUtils.pop();
                             },
                           ),
                       ],
@@ -1257,7 +1273,7 @@ class _ServerSelectorState extends State<_ServerSelector> {
   @override
   Widget build(BuildContext context) {
     return FluentTheme(
-      data: FluentThemeData.dark(),
+      data: jiruFluentTheme(Brightness.dark),
       child: FlyoutTarget(
         controller: _flyout,
         child: Obx(() {
@@ -1280,7 +1296,7 @@ class _ServerSelectorState extends State<_ServerSelector> {
                 dismissOnPointerMoveAway: true,
                 builder: (context) {
                   return FluentTheme(
-                    data: FluentThemeData.dark(),
+                    data: jiruFluentTheme(Brightness.dark),
                     child: FlyoutContent(
                       useAcrylic: true,
                       padding: const EdgeInsets.all(0),
@@ -1312,10 +1328,9 @@ class _ServerSelectorState extends State<_ServerSelector> {
                                   for (final entry in widget
                                       .controller.availableServers.entries)
                                     Obx(() {
-                                      final isCurrent =
-                                          widget.controller.currentServerName
-                                                  .value ==
-                                              entry.key;
+                                      final isCurrent = widget.controller
+                                              .currentServerName.value ==
+                                          entry.key;
                                       return ListTile.selectable(
                                         selected: isCurrent,
                                         leading: Icon(
@@ -1328,7 +1343,7 @@ class _ServerSelectorState extends State<_ServerSelector> {
                                         onPressed: isCurrent
                                             ? null
                                             : () async {
-                                                router.pop();
+                                                RouterUtils.pop();
                                                 await widget.controller
                                                     .switchServer(entry.key);
                                               },
