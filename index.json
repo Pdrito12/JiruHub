@@ -2069,5 +2069,33 @@
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/tioanime.js",
         "version":  "v0.2.0",
         "webSite":  "https://tioanime.com"
+    },
+    {
+        "author":  "YeaniFlix",
+        "description":  "Anime en español (Japonés sub. español y Latino) vía JKAnime",
+        "icon":  "https://cdn.jkdesa.com/assets3/css/img/favicon.ico",
+        "lang":  "es",
+        "license":  "MIT",
+        "name":  "Anime Premium",
+        "nsfw":  "false",
+        "package":  "animepremium",
+        "type":  "bangumi",
+        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/animepremium.js",
+        "version":  "v0.2.1",
+        "webSite":  "https://jkanime.net"
+    },
+    {
+        "author":  "YeaniFlix",
+        "description":  "Mangas, manhwas y novelas en español vía ZonaTMO (Apto para todo público)",
+        "icon":  "https://zonatmo.org/favicon/apple-touch-icon.png",
+        "lang":  "es",
+        "license":  "MIT",
+        "name":  "ZonaTMO",
+        "nsfw":  "false",
+        "package":  "zonatmo",
+        "type":  "manga",
+        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/zonatmo.js",
+        "version":  "v0.1.3",
+        "webSite":  "https://zonatmo.org"
     }
 ]
