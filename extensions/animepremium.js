@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         Anime Premium
-// @version      v0.2.2
+// @version      v0.2.3
 // @author       YeaniFlix
 // @lang         es
 // @license      MIT
@@ -469,7 +469,9 @@ export default class extends Extension {
       const m = lastHref.match(/\/(\d+(?:\.\d+)?)\/?$/);
       if (m) max = Math.max(max, parseFloat(m[1]) || 0);
     }
-    const countMatch = s.match(/Episodios:\s*<\/span>\s*(\d+)/i);
+    const countMatch =
+      s.match(/Episodios\s*:\s*<\/span>\s*(\d+)/i) ||
+      s.match(/Episodios\s*:\s*(\d+)/i);
     if (countMatch) max = Math.max(max, parseInt(countMatch[1], 10) || 0);
     const legacy = this.jsonVar(s, "episodes");
     if (Array.isArray(legacy)) {
