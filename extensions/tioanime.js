@@ -1,6 +1,6 @@
 // ==JiruHubExtension==
 // @name         TioAnime
-// @version      v0.2.1
+// @version      v0.2.2
 // @author       JiruHub
 // @lang         es
 // @license      MIT
@@ -26,6 +26,19 @@ const PRIORITY = [
   /mixdrop/i,
   /hqq|netu/i,
   /mega/i,
+];
+
+const VOE_RE =
+  /(voe\.sx|v-?o-?e\.|voe-video|johnfullwonder|charlestoughrace|derricknationtop|timmaybealready|richardquestionbuilding|nicolehappyoutside|rebeccapracticeloss|jenniferperformer|reitshof|ashleyhardat)/i;
+const VOE_MIRRORS = [
+  "ashleyhardat.com",
+  "derricknationtop.com",
+  "johnfullwonder.com",
+  "charlestoughrace.com",
+  "timmaybealready.com",
+  "richardquestionbuilding.com",
+  "nicolehappyoutside.com",
+  "rebeccapracticeloss.com",
 ];
 
 export default class extends Extension {
@@ -390,20 +403,124 @@ export default class extends Extension {
   }
 
   async _watchVoe(embedUrl) {
-    let html = await this._get(embedUrl, "https://voe.sx/");
-    if (!html) return this._err("voe");
-    // Voe a veces redirige a /e/<id> por JS.
-    const redir = (html.match(/window\.location\.href\s*=\s*['"]([^'"]+)['"]/i) || [])[1];
-    if (redir && !/\.m3u8|\.mp4/i.test(redir)) {
-      const next = this._abs(redir, "https://voe.sx");
-      html = await this._get(next, embedUrl);
+    const src = String(embedUrl || "").trim();
+    const id = (src.split("?")[0].split("/").filter(Boolean).pop() || "").trim();
+    const search = (src.match(/\?[^#]*/) || [""])[0];
+    const host = ((src.match(/^https?:\/\/([^\/]+)/i) || [])[1] || "").toLowerCase();
+    const hosts = [host].concat(VOE_MIRRORS).filter(Boolean);
+    const seen = {};
+    for (const h of hosts) {
+      if (seen[h]) continue;
+      seen[h] = true;
+      const page = "https://" + h + "/e/" + id + search;
+      let html = "";
+      try {
+        html = await this.request("", {
+          headers: {
+            "Miru-Url": page,
+            "User-Agent": UA,
+            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+            "Referer": "https://google.com/",
+          },
+        });
+      } catch (_) {
+        html = "";
+      }
+      if (typeof html !== "string" || !html) continue;
+      const red = html.match(/window\.location\.href\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
+      if (red && html.indexOf("application/json") === -1) {
+        try {
+          const r2 = await this.request("", {
+            headers: { "Miru-Url": red[1], "User-Agent": UA, "Referer": page },
+          });
+          if (typeof r2 === "string" && r2) html = r2;
+        } catch (_) {}
+      }
+      let url = "";
+      const jm = html.match(/<script type="application\/json">\["([^"]+)"\]<\/script>/);
+      if (jm) {
+        const cfg = this._voeDecode(jm[1]);
+        if (cfg) url = cfg.source || cfg.file || cfg.url || "";
+      }
+      if (!url) {
+        const d = html.match(/decodeURI\(['"]([^'"]+)['"]\)/i);
+        if (d) {
+          try {
+            const str = decodeURIComponent(d[1]);
+            let off = "";
+            for (let i = 0; i < str.length; i++) off += String.fromCharCode(str.charCodeAt(i) - 3);
+            const rev = off.split("").reverse().join("");
+            const b = rev.match(/[A-Za-z0-9+/=_-]{50,}/);
+            if (b) {
+              const cfg = JSON.parse(this._utf8(this._b64u(b[0])));
+              url = cfg.file || cfg.source || cfg.url || "";
+            }
+          } catch (_) {}
+        }
+      }
+      if (!url) {
+        const dm = html.match(/['"](https?:\/\/[^'"]+\.m3u8[^'"]*)['"]/i);
+        if (dm) url = dm[1];
+      }
+      if (url) {
+        url = url.replace(/\\\//g, "/");
+        if (search && url.indexOf("t=") === -1) {
+          url += (url.indexOf("?") === -1 ? "?" : "&") + search.substring(1);
+        }
+        return {
+          type: /\.m3u8/i.test(url) ? "hls" : "mp4",
+          url: url,
+          headers: { "Referer": "https://" + h + "/", "User-Agent": UA },
+        };
+      }
     }
-    return (
-      this._fromHtml(html, embedUrl) ||
-      this._err("voe")
-    );
+    return this._err("voe");
   }
 
+  _voeDecode(encoded) {
+    try {
+      const rot = String(encoded || "").replace(/[a-zA-Z]/g, (c) => {
+        const code = c.charCodeAt(0);
+        return String.fromCharCode((c <= "Z" ? 90 : 122) >= code + 13 ? code + 13 : code - 13);
+      });
+      let str = rot;
+      for (const tag of ["@$", "^^", "~@", "%?", "*~", "!!", "#&"]) str = str.split(tag).join("");
+      const first = this._b64u(str);
+      let off = "";
+      for (let i = 0; i < first.length; i++) off += String.fromCharCode(first.charCodeAt(i) - 3);
+      const rev = off.split("").reverse().join("");
+      return JSON.parse(this._utf8(this._b64u(rev)));
+    } catch (_) { return null; }
+  }
+
+  _b64u(s) {
+    let v = String(s || "").replace(/-/g, "+").replace(/_/g, "/");
+    while (v.length % 4) v += "=";
+    try { return atob(v); } catch (_) { return this._b64(v); }
+  }
+
+  _b64(s) {
+    const A = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    s = String(s || "").replace(/=+$/, "").replace(/[^A-Za-z0-9+/]/g, "");
+    let bits = "";
+    for (let i = 0; i < s.length; i++) { const v = A.indexOf(s.charAt(i)); if (v < 0) continue; bits += ("000000" + v.toString(2)).slice(-6); }
+    let out = "";
+    for (let i = 0; i + 8 <= bits.length; i += 8) out += String.fromCharCode(parseInt(bits.substr(i, 8), 2));
+    return out;
+  }
+
+  _utf8(bin) {
+    let out = ""; let i = 0;
+    while (i < bin.length) {
+      const c = bin.charCodeAt(i++);
+      if (c < 0x80) out += String.fromCharCode(c);
+      else if (c < 0xe0) out += String.fromCharCode(((c & 0x1f) << 6) | (bin.charCodeAt(i++) & 0x3f));
+      else if (c < 0xf0) out += String.fromCharCode(((c & 0x0f) << 12) | ((bin.charCodeAt(i++) & 0x3f) << 6) | (bin.charCodeAt(i++) & 0x3f));
+      else { const cp = ((c & 0x07) << 18) | ((bin.charCodeAt(i++) & 0x3f) << 12) | ((bin.charCodeAt(i++) & 0x3f) << 6) | (bin.charCodeAt(i++) & 0x3f); out += String.fromCodePoint(cp); }
+    }
+    return out;
+  }
   async _watchOkru(embedUrl) {
     const html = await this._get(embedUrl, "https://ok.ru/");
     if (!html) return this._err("okru");
