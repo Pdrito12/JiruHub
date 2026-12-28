@@ -225,6 +225,25 @@ class _SettingsPageState extends State<SettingsPage> {
                 ),
               ),
             ),
+            if (Platform.isAndroid) ...[
+              SettingsRadiosTile<String>(
+                title: 'settings.android-hwdec'.i18n,
+                buildSubtitle: () =>
+                    JiruHubStorage.getSetting(SettingKey.androidHwdec) == 'no'
+                        ? 'settings.android-hwdec-software'.i18n
+                        : 'settings.android-hwdec-hardware'.i18n,
+                itemNameValue: {
+                  'settings.android-hwdec-software'.i18n: 'no',
+                  'settings.android-hwdec-hardware'.i18n: 'auto-safe',
+                },
+                applyValue: (value) {
+                  JiruHubStorage.setSetting(SettingKey.androidHwdec, value);
+                },
+                buildGroupValue: () =>
+                    JiruHubStorage.getSetting(SettingKey.androidHwdec),
+              ),
+              const SizedBox(height: 10),
+            ],
             SettingsRadiosTile(
               title: 'settings.external-player'.i18n,
               itemNameValue: () {

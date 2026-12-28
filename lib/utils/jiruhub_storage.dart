@@ -130,6 +130,9 @@ class JiruHubStorage {
     await _initSetting(SettingKey.theme, 'system');
     await _initSetting(SettingKey.enableNSFW, false);
     await _initSetting(SettingKey.videoPlayer, 'built-in');
+    // Decodificación por software para evitar pantalla negra en dispositivos
+    // donde MediaCodec no inicializa bien el surface de video.
+    await _initSetting(SettingKey.androidHwdec, 'no');
     await _initSetting(SettingKey.listMode, "grid");
     await _initSetting(SettingKey.keyI, 10.0);
     await _initSetting(SettingKey.keyJ, -10.0);
@@ -194,6 +197,7 @@ class SettingKey {
   static const novelFontSize = 'NovelFontSize';
   static const enableNSFW = 'EnableNSFW';
   static const videoPlayer = 'VideoPlayer';
+  static const androidHwdec = 'AndroidHwdec';
   static const databaseVersion = 'DatabaseVersion';
   static const listMode = 'ListMode';
   static const keyI = 'KeyI';

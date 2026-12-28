@@ -27,52 +27,102 @@ class _ExtensionRepoPageState extends State<ExtensionRepoPage> {
     super.initState();
   }
 
-  // 筛选 dialog
+  // Filtros de idioma y tipo, disponibles también en móvil.
   _filterDialog() {
     showModalBottomSheet(
       context: context,
       showDragHandle: true,
       useSafeArea: true,
+      isScrollControlled: true,
       builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              SizedBox(
-                width: double.infinity,
-                child: Obx(
-                  () => SegmentedButton<ExtensionType?>(
-                    segments: [
-                      ButtonSegment(
-                        value: null,
-                        label: Text('common.show-all'.i18n),
-                      ),
-                      ButtonSegment(
-                        value: ExtensionType.bangumi,
-                        label: Text('extension-type.video'.i18n),
-                      ),
-                      ButtonSegment(
-                        value: ExtensionType.manga,
-                        label: Text('extension-type.comic'.i18n),
-                      ),
-                      ButtonSegment(
-                        value: ExtensionType.fikushon,
-                        label: Text('extension-type.novel'.i18n),
-                      ),
-                    ],
-                    selected: <ExtensionType?>{c.searchType.value},
-                    onSelectionChanged: (value) {
-                      debugPrint(value.first.toString());
-                      c.searchType.value = value.first;
-                      Get.back();
-                    },
-                    showSelectedIcon: false,
+        return SafeArea(
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'settings.language'.i18n,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
                   ),
-                ),
+                  const SizedBox(height: 8),
+                  Obx(
+                    () => SizedBox(
+                      width: double.infinity,
+                      child: DropdownButton<String>(
+                        isExpanded: true,
+                        value: c.searchLang.value,
+                        items: [
+                          for (final lang
+                              in ExtensionRepoPageController.availableLangs)
+                            DropdownMenuItem<String>(
+                              value: lang,
+                              child: Text(lang == 'all'
+                                  ? 'common.show-all'.i18n
+                                  : c.langLabel(lang)),
+                            ),
+                        ],
+                        onChanged: (value) {
+                          c.searchLang.value = value ?? 'all';
+                        },
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'common.filter'.i18n,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  SizedBox(
+                    width: double.infinity,
+                    child: Obx(
+                      () => SegmentedButton<ExtensionType?>(
+                        segments: [
+                          ButtonSegment(
+                            value: null,
+                            label: Text('common.show-all'.i18n),
+                          ),
+                          ButtonSegment(
+                            value: ExtensionType.bangumi,
+                            label: Text('extension-type.video'.i18n),
+                          ),
+                          ButtonSegment(
+                            value: ExtensionType.manga,
+                            label: Text('extension-type.comic'.i18n),
+                          ),
+                          ButtonSegment(
+                            value: ExtensionType.fikushon,
+                            label: Text('extension-type.novel'.i18n),
+                          ),
+                        ],
+                        selected: <ExtensionType?>{c.searchType.value},
+                        onSelectionChanged: (value) {
+                          c.searchType.value = value.first;
+                        },
+                        showSelectedIcon: false,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Align(
+                    alignment: Alignment.centerRight,
+                    child: FilledButton(
+                      onPressed: Get.back,
+                      child: Text('common.close'.i18n),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         );
       },
@@ -220,14 +270,16 @@ class _ExtensionRepoPageState extends State<ExtensionRepoPage> {
               Obx(
                 () => fluent.ComboBox<String>(
                   items: [
-                    fluent.ComboBoxItem(value: 'all', child: Text('common.show-all'.i18n)),
-                    fluent.ComboBoxItem(value: 'en', child: const Text('English')),
-                    fluent.ComboBoxItem(value: 'es', child: const Text('Español')),
-                    fluent.ComboBoxItem(value: 'zh', child: const Text('中文')),
-                    fluent.ComboBoxItem(value: 'ja', child: const Text('日本語')),
-                    fluent.ComboBoxItem(value: 'ko', child: const Text('한국어')),
-                    fluent.ComboBoxItem(value: 'hi', child: const Text('हिन्दी')),
-                    fluent.ComboBoxItem(value: 'ru', child: const Text('Русский')),
+                    for (final lang
+                        in ExtensionRepoPageController.availableLangs)
+                      fluent.ComboBoxItem(
+                        value: lang,
+                        child: Text(
+                          lang == 'all'
+                              ? 'common.show-all'.i18n
+                              : c.langLabel(lang),
+                        ),
+                      ),
                   ],
                   value: c.searchLang.value,
                   onChanged: (value) {

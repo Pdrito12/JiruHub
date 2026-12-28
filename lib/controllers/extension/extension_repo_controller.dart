@@ -35,6 +35,24 @@ class ExtensionRepoPageController extends GetxController {
     'it'
   ];
 
+  static const Map<String, String> langLabels = {
+    'en': 'English',
+    'es': 'Español',
+    'zh': '中文',
+    'ja': '日本語',
+    'ko': '한국어',
+    'hi': 'हिन्दी',
+    'ru': 'Русский',
+    'ar': 'العربية',
+    'id': 'Indonesia',
+    'vi': 'Tiếng Việt',
+    'tr': 'Türkçe',
+    'th': 'ไทย',
+    'it': 'Italiano',
+  };
+
+  String langLabel(String code) => langLabels[code] ?? code;
+
   /// Repo complementario de Miru. JiruHub conserva sus extensiones propias
   /// (JiruPlus, JiruHub Latino, TioAnime...), pero casi todo el catálogo
   /// común vive en este repo y suele estar más actualizado.

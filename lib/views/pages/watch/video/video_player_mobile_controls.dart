@@ -564,6 +564,15 @@ class _Header extends StatelessWidget {
               );
             },
           ),
+          // Volver a solicitar el enlace si el servidor se queda cargando.
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'common.retry'.i18n,
+            onPressed: () {
+              controller.error.value = '';
+              controller.play();
+            },
+          ),
           // Ajustes del reproductor
           IconButton(
             icon: const Icon(Icons.settings),

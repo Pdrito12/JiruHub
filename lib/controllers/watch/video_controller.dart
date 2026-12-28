@@ -61,7 +61,16 @@ class VideoPlayerController extends GetxController {
 
   // 播放器
   final player = Player();
-  late final videoController = VideoController(player);
+  late final videoController = VideoController(
+    player,
+    configuration: VideoControllerConfiguration(
+      // El VideoController crea la superficie Android y aplica hwdec al cargar;
+      // setProperty por sí solo puede quedar sobrescrito por su valor por defecto.
+      hwdec: Platform.isAndroid
+          ? JiruHubStorage.getSetting(SettingKey.androidHwdec).toString()
+          : null,
+    ),
+  );
 
   final showSidebar = false.obs;
   final isOpenSidebar = false.obs;
@@ -224,7 +233,11 @@ class VideoPlayerController extends GetxController {
     // - network-timeout=5: fallo rápido
     if (player.platform is NativePlayer) {
       final np = player.platform as NativePlayer;
-      await np.setProperty('hwdec', 'auto-safe');
+      // En Android hwdec se configura en VideoControllerConfiguration, ligado
+      // al ciclo de vida de su superficie. Se conserva auto-safe en escritorio.
+      if (!Platform.isAndroid) {
+        await np.setProperty('hwdec', 'auto-safe');
+      }
       await np.setProperty('network-timeout', '10');
       await np.setProperty('cache', 'yes');
       await np.setProperty('cache-pause-wait', '1');
