@@ -1150,7 +1150,7 @@
         "package":  "monoschinos",
         "type":  "bangumi",
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/monoschinos.js",
-        "version":  "v0.4.5",
+        "version":  "v0.4.6",
         "webSite":  "https://monoschinos.st"
     },
     {
@@ -2067,7 +2067,7 @@
         "package":  "tioanime",
         "type":  "bangumi",
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/tioanime.js",
-        "version":  "v0.2.3",
+        "version":  "v0.2.4",
         "webSite":  "https://tioanime.com"
     },
     {
@@ -2081,7 +2081,7 @@
         "package":  "animepremium",
         "type":  "bangumi",
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/animepremium.js",
-        "version":  "v0.3.0",
+        "version":  "v0.3.1",
         "webSite":  "https://animeav1.com/"
     },
     {

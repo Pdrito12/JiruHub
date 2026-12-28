@@ -24,6 +24,7 @@ class ExtensionService {
   late JavascriptRuntime runtime;
   late Extension extension;
   String _cuurentRequestUrl = '';
+  bool _isResolvingWatch = false;
   String evalString = '';
   late JsBridge jsBridge;
   static Map<dynamic, dynamic> evalMap = {};
@@ -88,6 +89,12 @@ class ExtensionService {
       final url = args[0];
       final method = args[1]['method'] ?? 'get';
       final requestBody = args[1]['data'];
+      Duration? requestTimeout(dynamic value, Duration? watchDefault) {
+        if (value is! num || value <= 0) {
+          return _isResolvingWatch ? watchDefault : null;
+        }
+        return Duration(milliseconds: value.toInt().clamp(500, 30000).toInt());
+      }
 
       final log = ExtensionNetworkLog(
         extension: extension,
@@ -109,6 +116,18 @@ class ExtensionService {
           options: Options(
             headers: headers,
             method: method,
+            connectTimeout: requestTimeout(
+              args[1]['connectTimeoutMs'],
+              const Duration(seconds: 4),
+            ),
+            receiveTimeout: requestTimeout(
+              args[1]['receiveTimeoutMs'],
+              const Duration(seconds: 8),
+            ),
+            sendTimeout: requestTimeout(
+              args[1]['sendTimeoutMs'],
+              const Duration(seconds: 4),
+            ),
           ),
         );
         log.requestHeaders = res.requestOptions.headers;
@@ -856,24 +875,29 @@ async function stringify(callback) {
 
   Future<Object?> watch(String url) async {
     return runExtension(() async {
-      final jsResult = await runtime.handlePromise(
-        await runtime.evaluateAsync(Platform.isLinux
-            ? '${className}Instance.watch("$url")'
-            : 'stringify(()=>${className}Instance.watch("$url"))'),
-      );
-      final data = jsonDecode(jsResult.stringResult);
+      _isResolvingWatch = true;
+      try {
+        final jsResult = await runtime.handlePromise(
+          await runtime.evaluateAsync(Platform.isLinux
+              ? '${className}Instance.watch("$url")'
+              : 'stringify(()=>${className}Instance.watch("$url"))'),
+        );
+        final data = jsonDecode(jsResult.stringResult);
 
-      switch (extension.type) {
-        case ExtensionType.bangumi:
-          final result = ExtensionBangumiWatch.fromJson(data);
-          result.headers ??= await _defaultHeaders;
-          return result;
-        case ExtensionType.manga:
-          final result = ExtensionMangaWatch.fromJson(data);
-          result.headers ??= await _defaultHeaders;
-          return result;
-        default:
-          return ExtensionFikushonWatch.fromJson(data);
+        switch (extension.type) {
+          case ExtensionType.bangumi:
+            final result = ExtensionBangumiWatch.fromJson(data);
+            result.headers ??= await _defaultHeaders;
+            return result;
+          case ExtensionType.manga:
+            final result = ExtensionMangaWatch.fromJson(data);
+            result.headers ??= await _defaultHeaders;
+            return result;
+          default:
+            return ExtensionFikushonWatch.fromJson(data);
+        }
+      } finally {
+        _isResolvingWatch = false;
       }
     });
   }

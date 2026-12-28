@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         Anime Premium
-// @version      v0.3.0
+// @version      v0.3.1
 // @author       YeaniFlix
 // @lang         es
 // @license      MIT
@@ -75,7 +75,6 @@ const TURBO_HOSTS = [
   "s9.silverstreamcreative.shop",
   "s9.redwooddigitalventures.shop",
 ];
-const PROBE_TIMEOUT_MS = 4000;
 const RESOLVE_TIMEOUT_MS = 15000;
 
 // ---- ECDSA P-256 sin BigInt (QuickJS no lo expone) ----
@@ -1032,19 +1031,14 @@ export default class extends Extension {
   priorityOf(name, url) {
     const n = String(name || "").toLowerCase();
     const u = String(url || "").toLowerCase();
-    if (n.indexOf("byse") !== -1 || BYSE_RE.test(u)) return 0;
-    if (n.indexOf("hls") !== -1 || /zilla-networks\.com/.test(u)) return 1;
-    if (n.indexOf("upnshare") !== -1 || /uns\.bio|turboembed\.com|turbovio\.com/.test(u))
-      return 2;
-    if (n.indexOf("mp4upload") !== -1 || /mp4upload\.com/.test(u)) return 3;
-    if (
-      n.indexOf("streamwish") !== -1 ||
-      n.indexOf("vsembed") !== -1 ||
-      /streamwish|streamwish|hgcloud|hglink|streamhg|awish|vsembed|playnixes|hglamioz|medixiru|hanerix|audinifer|vibuxer|hgplaycdn|niramirus/.test(
-        u
-      )
-    )
-      return 4;
+    // Probar primero los hosts que suelen requerir menos pasos HTTP. Byse se
+    // conserva como alternativa: su challenge, firma y PoW pueden tardar más.
+    if (n.indexOf("byse") !== -1 || BYSE_RE.test(u)) return 4;
+    if (n.indexOf("hls") !== -1 || /zilla-networks\.com/.test(u)) return 0;
+    if (n.indexOf("mp4upload") !== -1 || /mp4upload\.com/.test(u)) return 1;
+    if (n.indexOf("streamwish") !== -1 || n.indexOf("vsembed") !== -1 ||
+        /streamwish|hgcloud|hglink|streamhg|awish|vsembed|playnixes|hglamioz|medixiru|hanerix|audinifer|vibuxer|hgplaycdn|niramirus/.test(u)) return 2;
+    if (n.indexOf("upnshare") !== -1 || /uns\.bio|turboembed\.com|turbovio\.com/.test(u)) return 3;
     return 5;
   }
 
@@ -1361,10 +1355,8 @@ export default class extends Extension {
         },
         subtitles: [],
       };
-      if (!(await this.probe(out))) {
-        this._lastResolveError = "El m3u8 de Zilla no respondio.";
-        return null;
-      }
+      // Evita pedir la playlist por segunda vez antes de abrir el reproductor;
+      // media_kit valida el HLS y el failover cubre enlaces que hayan caducado.
       return out;
     } catch (_) {
       return null;
@@ -1672,6 +1664,9 @@ export default class extends Extension {
     try {
       return await this.request("", {
         headers: this.reqHeaders(url, referer),
+        connectTimeoutMs: 4000,
+        receiveTimeoutMs: 7000,
+        sendTimeoutMs: 4000,
       });
     } catch (_) {
       return "";
@@ -1814,42 +1809,13 @@ export default class extends Extension {
     return { type: "hls", url: "error://" + msg, subtitles: [] };
   }
 
-  // Verifica que el stream HLS responda de verdad.
-  async probe(result) {
-    try {
-      if (!result || !result.url) return false;
-      if (
-        result.type !== "hls" &&
-        !/\.m3u8|master\.txt|playlist\.txt|\/hls\//i.test(result.url)
-      )
-        return true;
-      const headers = result.headers || {};
-      const req = this.request("", {
-        headers: Object.assign({ "Miru-Url": result.url }, headers),
-      }).catch(() => "");
-      let body = "";
-      try {
-        body =
-          typeof setTimeout === "function"
-            ? await Promise.race([
-                req,
-                new Promise((res) => setTimeout(() => res(""), PROBE_TIMEOUT_MS)),
-              ])
-            : await req;
-      } catch (_) {
-        return false;
-      }
-      if (typeof body === "string") return body.indexOf("#EXTM3U") !== -1;
-      return !!body;
-    } catch (_) {
-      return false;
-    }
-  }
-
   // ------------------------------------------------------------------ utils
   async jsonGet(url, headers) {
     const res = await this.request("", {
       headers: Object.assign({ "Miru-Url": url }, headers),
+      connectTimeoutMs: 4000,
+      receiveTimeoutMs: 8000,
+      sendTimeoutMs: 4000,
     });
     if (typeof res === "string") {
       try {
@@ -1866,6 +1832,9 @@ export default class extends Extension {
       method: "post",
       data: data,
       headers: Object.assign({ "Miru-Url": url }, headers),
+      connectTimeoutMs: 4000,
+      receiveTimeoutMs: 8000,
+      sendTimeoutMs: 4000,
     });
     if (typeof res === "string") {
       try {

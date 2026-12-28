@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         MonosChinos
-// @version      v0.4.5
+// @version      v0.4.6
 // @author       JiruHub
 // @lang         es
 // @license      MIT
@@ -133,7 +133,10 @@ export default class extends Extension {
         "Referer": referer || BASE + "/",
         "Accept": "text/html,application/xhtml+xml,application/json;q=0.9,*/*;q=0.8",
         "User-Agent": "Mozilla/5.0"
-      }
+      },
+      connectTimeoutMs: 4000,
+      receiveTimeoutMs: 7000,
+      sendTimeoutMs: 4000
     });
     return responseToText(raw);
   }
@@ -338,7 +341,12 @@ export default class extends Extension {
       "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Safari/537.36"
     }, opts.headers || {});
 
-    const requestOptions = { headers };
+    const requestOptions = {
+      headers,
+      connectTimeoutMs: opts.connectTimeoutMs || 4000,
+      receiveTimeoutMs: opts.receiveTimeoutMs || 8000,
+      sendTimeoutMs: opts.sendTimeoutMs || 4000
+    };
     if (opts.method) requestOptions.method = opts.method;
     if (opts.body !== undefined) {
       requestOptions.body = typeof opts.body === "string"
@@ -752,27 +760,19 @@ export default class extends Extension {
         ? decodeBase64(keyEncoded)
         : BASE + "/reproductor?url=";
 
-      // Primer intento: resolver la API de Filemoon/Bysekoze y obtener el HLS/MP4 real.
+      // Primero probar reproductores que suelen exponer el archivo con una
+      // petición sencilla. Filemoon/Byse requiere varios pasos y PoW, así que
+      // se deja como respaldo si no hay un enlace rápido disponible.
       const byseServer = encodedPlayers.find(item => /bysekoze|filemoon/i.test(item.url));
-      let byseError = "";
-      if (byseServer) {
-        try {
-          const resolved = await this.resolveBysekoze(byseServer.url, episodeUrl);
-          if (resolved && (resolved.type === "hls" || resolved.type === "mp4")) return resolved;
-        } catch (error) {
-          byseError = String(error);
-          console.log("[MonosChinos] Bysekoze no pudo resolverse:", byseError);
-        }
-      }
-
-      // Respaldo para servidores que publiquen la fuente directamente en su HTML.
-      const ordered = encodedPlayers.slice().sort((a, b) => {
-        const rank = item => /mp4upload|savefiles|mixdrop|voe|doodstream|luluvdo/i.test(item.url) ? 0 : 1;
-        return rank(a) - rank(b);
-      });
-      const tried = [];
-      for (const server of ordered) {
-        tried.push(server.url);
+      const isQuickEmbed = item =>
+        /mp4upload|savefiles|mixdrop|voe|doodstream|luluvdo/i.test(item.url);
+      const directCandidates = encodedPlayers.filter(
+        item => !/bysekoze|filemoon/i.test(item.url) && isQuickEmbed(item)
+      );
+      const otherCandidates = encodedPlayers.filter(
+        item => !/bysekoze|filemoon/i.test(item.url) && !isQuickEmbed(item)
+      );
+      const resolveCandidate = async server => {
         try {
           const resolved = await this.resolveMediaPage(server.url, episodeUrl, 0);
           if (resolved && (resolved.type === "hls" || resolved.type === "mp4")) {
@@ -786,6 +786,28 @@ export default class extends Extension {
         } catch (error) {
           console.log("[MonosChinos] Falló servidor:", server.url, String(error));
         }
+        return null;
+      };
+
+      for (const server of directCandidates) {
+        const resolved = await resolveCandidate(server);
+        if (resolved) return resolved;
+      }
+
+      let byseError = "";
+      if (byseServer) {
+        try {
+          const resolved = await this.resolveBysekoze(byseServer.url, episodeUrl);
+          if (resolved && (resolved.type === "hls" || resolved.type === "mp4")) return resolved;
+        } catch (error) {
+          byseError = String(error);
+          console.log("[MonosChinos] Bysekoze no pudo resolverse:", byseError);
+        }
+      }
+
+      for (const server of otherCandidates) {
+        const resolved = await resolveCandidate(server);
+        if (resolved) return resolved;
       }
 
       throw new Error(

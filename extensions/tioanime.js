@@ -1,6 +1,6 @@
 // ==JiruHubExtension==
 // @name         TioAnime
-// @version      v0.2.3
+// @version      v0.2.4
 // @author       JiruHub
 // @lang         es
 // @license      MIT
@@ -14,14 +14,15 @@
 const UA =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Safari/537.36";
 
-// Orden de preferencia. Primero lo que entrega m3u8, luego mp4, Mega al final.
+// Prioriza reproductores que suelen entregar el enlace en una sola petición;
+// deja los que requieren redirecciones encadenadas para después.
 const PRIORITY = [
-  /voe/i,
+  /mp4upload/i,
+  /yourupload/i,
   /ok\.?ru/i,
   /filemoon|filemoon\.sx/i,
   /streamtape/i,
-  /yourupload/i,
-  /mp4upload/i,
+  /voe/i,
   /dood/i,
   /mixdrop/i,
   /hqq|netu/i,
@@ -82,7 +83,12 @@ export default class extends Extension {
     };
     if (referer) headers["Referer"] = referer;
     try {
-      return await this.request("", { headers });
+      return await this.request("", {
+        headers,
+        connectTimeoutMs: 4000,
+        receiveTimeoutMs: 7000,
+        sendTimeoutMs: 4000,
+      });
     } catch (_) {
       return "";
     }
@@ -411,6 +417,9 @@ export default class extends Extension {
             "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
             "Referer": referer || "https://google.com/",
           },
+          connectTimeoutMs: 4000,
+          receiveTimeoutMs: 6000,
+          sendTimeoutMs: 4000,
         });
       } catch (e) {
         // dio lanza antes de devolver el body cuando el status es 404.

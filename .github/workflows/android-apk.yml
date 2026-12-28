@@ -184,6 +184,7 @@ jobs:
             - **JiruHub-arm64-v8a.apk**: mayoría de teléfonos (64 bits)
             - **JiruHub-armeabi-v7a.apk**: teléfonos antiguos (32 bits)
             - **JiruHub-x86_64.apk**: emuladores / tablets x86
+            - Arranque más rápido del video y límites de espera para las peticiones de extracción de extensiones.
             - Las próximas versiones se instalarán encima con la misma firma; Android siempre pedirá confirmar la instalación.
             - Esta es la primera APK con la clave estable; para actualizar desde una versión anterior puede ser necesario reinstalar una vez.
           files: apk-out/*.apk

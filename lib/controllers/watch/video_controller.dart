@@ -520,7 +520,11 @@ class VideoPlayerController extends GetxController {
           unawaited(getQuality());
 
           logger.info('Intentando servidor primario: ${currentServerName.value} → $primaryUrl');
-          bool worked = await _tryOpenPlayer(primaryUrl, watchData!.headers);
+          bool worked = await _tryOpenPlayer(
+            primaryUrl,
+            watchData!.headers,
+            skipPreflight: true,
+          );
 
           if (!worked && watchData!.headers != null && watchData!.headers!.containsKey('X-Netu-Alts')) {
             try {
@@ -528,7 +532,11 @@ class VideoPlayerController extends GetxController {
               for (final altUrlDyn in alts) {
                 final altUrl = altUrlDyn.toString();
                 logger.info('Intentando URL alternativa: $altUrl');
-                worked = await _tryOpenPlayer(altUrl, watchData!.headers);
+                worked = await _tryOpenPlayer(
+                  altUrl,
+                  watchData!.headers,
+                  skipPreflight: true,
+                );
                 if (worked) {
                   watchData = ExtensionBangumiWatch(
                     type: watchData!.type,
@@ -569,7 +577,11 @@ class VideoPlayerController extends GetxController {
                   continue;
                 }
                 
-                bool altWorked = await _tryOpenPlayer(alt.url, alt.headers);
+                bool altWorked = await _tryOpenPlayer(
+                  alt.url,
+                  alt.headers,
+                  skipPreflight: true,
+                );
                 
                 if (!altWorked && alt.headers != null && alt.headers!.containsKey('X-Netu-Alts')) {
                   try {
@@ -577,7 +589,11 @@ class VideoPlayerController extends GetxController {
                     for (final altUrlDyn in alts) {
                       final altUrlStr = altUrlDyn.toString();
                       logger.info('Failover probando alternativa: $altUrlStr');
-                      altWorked = await _tryOpenPlayer(altUrlStr, alt.headers);
+                      altWorked = await _tryOpenPlayer(
+                        altUrlStr,
+                        alt.headers,
+                        skipPreflight: true,
+                      );
                       if (altWorked) {
                         alt = ExtensionBangumiWatch(
                           type: alt.type,
@@ -1389,47 +1405,24 @@ class VideoPlayerController extends GetxController {
     duration.value = Duration(seconds: positionParser.TrackDurationInt);
   }
 
-  // Verifica si el host de una URL es alcanzable vía TCP.
-  // Dart maneja EHOSTUNREACH (errno 113) limpiamente;
-  // libmpv/libavformat tienen un bug que causa SIGSEGV con ese errno.
-  Future<bool> _isHostReachable(String url) async {
-    try {
-      final uri = Uri.parse(url);
-      if (!uri.hasAuthority || uri.host.isEmpty) return true;
-      final port = (uri.hasPort && uri.port > 0)
-          ? uri.port
-          : (uri.scheme == 'https' ? 443 : 80);
-      final socket = await Socket.connect(
-        uri.host,
-        port,
-        timeout: const Duration(seconds: 4),
-      );
-      socket.destroy();
-      logger.info('Host alcanzable: ${uri.host}:$port');
-      return true;
-    } on SocketException catch (e) {
-      logger.severe('Host inalcanzable: $url — ${e.message}');
-      return false;
-    } catch (_) {
-      return true; // Error desconocido: dejar que libmpv lo intente
-    }
-  }
-
-  // Intenta abrir el player con la URL dada.
-  // Retorna true si el player fue abierto correctamente.
-  // Retorna false si la URL es error://, el host no es alcanzable,
-  // o el content-type indica que no es un medio reproducible.
+  // Abre directamente medios con extensión conocida: el HEAD previo repetía
+  // una petición de red y añadía latencia antes de empezar a reproducir.
+  // Para URLs opacas aún hacemos una comprobación breve de tipo/conectividad.
   Future<bool> _tryOpenPlayer(
-      String url, Map<String, String>? headers) async {
+    String url,
+    Map<String, String>? headers, {
+    bool skipPreflight = false,
+  }) async {
     if (url.startsWith('error://')) {
       logger.severe('URL de error recibida: $url');
       return false;
     }
-    if (!await _isHostReachable(url)) {
-      return false;
-    }
-    // Verificar que la URL apunte a un medio válido (no HTML)
-    if (await _isPlayableUrl(url, headers) == false) {
+    final mediaPath = Uri.tryParse(url)?.path.toLowerCase() ?? url.toLowerCase();
+    final hasKnownMediaExtension =
+        mediaPath.endsWith('.m3u8') || mediaPath.endsWith('.mp4');
+    if (!skipPreflight &&
+        !hasKnownMediaExtension &&
+        await _isPlayableUrl(url, headers) == false) {
       return false;
     }
     _playerEverOpened = true;
@@ -1456,9 +1449,9 @@ class VideoPlayerController extends GetxController {
   }
 
 
-  // Verifica mediante HEAD si el content-type indica un medio reproducible.
-  // Retorna true si es un medio válido o si no se puede determinar.
-  // Retorna false si es HTML/texto (página web, no video).
+  // HEAD breve solo para URLs sin extensión de medio conocida. Algunos
+  // servidores no implementan HEAD, así que cualquier error no concluyente
+  // deja que libmpv intente reproducir la URL.
   Future<bool?> _isPlayableUrl(String url, Map<String, String>? headers) async {
     try {
       final response = await dio.head(
@@ -1466,6 +1459,9 @@ class VideoPlayerController extends GetxController {
         options: Options(
           headers: headers,
           followRedirects: true,
+          connectTimeout: const Duration(seconds: 2),
+          receiveTimeout: const Duration(seconds: 2),
+          sendTimeout: const Duration(seconds: 2),
         ),
       );
       final contentType =
@@ -1477,8 +1473,13 @@ class VideoPlayerController extends GetxController {
         return false;
       }
       return true;
+    } on DioException catch (e) {
+      if (e.error is SocketException) {
+        logger.severe('Host inalcanzable: $url — ${e.error}');
+        return false;
+      }
+      return null;
     } catch (_) {
-      // Si no podemos verificar, dejamos que libmpv lo intente
       return null;
     }
   }
@@ -1499,7 +1500,11 @@ class VideoPlayerController extends GetxController {
             logger.severe('Auto-failover ${entry.key}: error ($errorMsg)');
             continue;
           }
-          bool altWorked = await _tryOpenPlayer(alt.url, alt.headers);
+          bool altWorked = await _tryOpenPlayer(
+            alt.url,
+            alt.headers,
+            skipPreflight: true,
+          );
           if (altWorked) {
             currentServerName.value = entry.key;
             watchData = alt;
