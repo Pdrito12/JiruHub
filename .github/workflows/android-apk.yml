@@ -1,0 +1,76 @@
+name: Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Tag de la release donde publicar los APK"
+        required: false
+        default: "v0.1.4-android"
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.3"
+          channel: stable
+
+      - name: Aceptar licencias de Android SDK
+        run: yes | flutter doctor --android-licenses
+
+      - name: Generar keystore de firma
+        run: |
+          keytool -genkeypair -v \
+            -keystore android/app/keystore.jks \
+            -keyalg RSA -keysize 2048 -validity 10000 \
+            -alias jiruhub \
+            -storepass 'JiruHub2026!' -keypass 'JiruHub2026!' \
+            -dname 'CN=JiruHub, OU=JiruHub, O=JiruHub, L=Santo Domingo, ST=DR, C=DO'
+
+      - name: Obtener dependencias
+        run: flutter pub get
+
+      - name: Compilar APK de release
+        run: flutter build apk --release --split-per-abi
+        env:
+          KEYSTORE: keystore.jks
+          KEYSTORE_PASSWORD: 'JiruHub2026!'
+          KEY_ALIAS: jiruhub
+          KEY_PASSWORD: 'JiruHub2026!'
+
+      - name: Preparar APKs
+        run: |
+          mkdir -p apk-out
+          cp build/app/outputs/flutter-apk/app-arm64-v8a-release.apk apk-out/JiruHub-arm64-v8a.apk
+          cp build/app/outputs/flutter-apk/app-armeabi-v7a-release.apk apk-out/JiruHub-armeabi-v7a.apk
+          cp build/app/outputs/flutter-apk/app-x86_64-release.apk apk-out/JiruHub-x86_64.apk
+          ls -lh apk-out
+
+      - name: Publicar Release con los APK
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.release_tag || 'v0.1.4-android' }}
+          name: JiruHub para Android
+          body: |
+            Instaladores Android de JiruHub.
+            - **JiruHub-arm64-v8a.apk**: mayoría de teléfonos (64 bits)
+            - **JiruHub-armeabi-v7a.apk**: teléfonos antiguos (32 bits)
+            - **JiruHub-x86_64.apk**: emuladores / tablets x86
+          files: apk-out/*.apk
+          allowUpdates: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JiruHub-APKs
+          path: apk-out/*.apk
