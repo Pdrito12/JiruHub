@@ -34,15 +34,8 @@ Aplicación multiplataforma basada en **Miru App**, optimizada para la comunidad
 ## ✨ Vista previa
 
 <p align="center">
-  <img src="./assets/screenshot/screenshot.webp" width="85%" alt="Pantalla principal de JiruHub"/>
+  <img src="./assets/screenshot/JiruHub_imagenes_unidas.jpg" width="100%" alt="Capturas de JiruHub"/>
 </p>
-
-<table>
-  <tr>
-    <td align="center" width="50%"><img src="./assets/screenshot/1.webp" width="100%" alt="Catálogo de JiruHub"/></td>
-    <td align="center" width="50%"><img src="./assets/screenshot/12.webp" width="100%" alt="Detalle y reproducción en JiruHub"/></td>
-  </tr>
-</table>
 
 ---
 

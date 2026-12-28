@@ -34,15 +34,8 @@ Cross-platform app based on **Miru App**, built for the Spanish-speaking communi
 ## ✨ Preview
 
 <p align="center">
-  <img src="./assets/screenshot/screenshot.webp" width="85%" alt="JiruHub home screen"/>
+  <img src="./assets/screenshot/JiruHub_imagenes_unidas.jpg" width="100%" alt="JiruHub screenshots"/>
 </p>
-
-<table>
-  <tr>
-    <td align="center" width="50%"><img src="./assets/screenshot/1.webp" width="100%" alt="JiruHub catalog"/></td>
-    <td align="center" width="50%"><img src="./assets/screenshot/12.webp" width="100%" alt="Details and playback in JiruHub"/></td>
-  </tr>
-</table>
 
 ---
 
