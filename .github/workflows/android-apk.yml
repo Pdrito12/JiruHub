@@ -67,17 +67,23 @@ jobs:
                   count += 1
           print('total patched:', count)
 
-          # Flutter 3.29 elimino PluginRegistry.Registrar (import sin uso en plugins antiguos)
+          # Flutter 3.29 elimino PluginRegistry.Registrar (plugins antiguos)
           imports = 0
           for ext in ('*.kt', '*.java'):
               for p in glob.glob(root + '/**/android/src/**/' + ext, recursive=True):
                   txt = open(p, encoding='utf-8', errors='ignore').read()
                   old = 'import io.flutter.plugin.common.PluginRegistry.Registrar'
-                  if old in txt and txt.count('Registrar') == 1:
-                      open(p, 'w', encoding='utf-8').write(txt.replace(old + '\n', '').replace(old + '\r\n', ''))
-                      print('removed unused import:', p)
+                  if old not in txt:
+                      continue
+                  # Quitar registerWith(Registrar), reemplazado por onAttachedToEngine
+                  txt = re.sub(r'\s*public\s+static\s+void\s+registerWith\s*\(\s*Registrar\s+\w+\s*\)\s*\{[^}]*\}', '', txt)
+                  if 'Registrar' not in txt.replace(old, ''):
+                      txt = txt.replace(old + '\n', '').replace(old + '\r\n', '')
+                  if txt != open(p, encoding='utf-8', errors='ignore').read():
+                      open(p, 'w', encoding='utf-8').write(txt)
+                      print('fixed legacy Registrar:', p)
                       imports += 1
-          print('total imports fixed:', imports)
+          print('total legacy APIs fixed:', imports)
           PY
 
       - name: Compilar APK de release
