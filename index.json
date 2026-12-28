@@ -2072,8 +2072,8 @@
     },
     {
         "author":  "YeaniFlix",
-        "description":  "Anime en español (Japonés sub. español y Latino) vía JKAnime",
-        "icon":  "https://cdn.jkdesa.com/assets3/css/img/favicon.ico",
+        "description":  "Anime en espa�ol (Japon�s sub. espa�ol y Latino) v�a AnimeAV1",
+        "icon":  "https://animeav1.com/favicon.png",
         "lang":  "es",
         "license":  "MIT",
         "name":  "Anime Premium",
@@ -2081,8 +2081,8 @@
         "package":  "animepremium",
         "type":  "bangumi",
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/animepremium.js",
-        "version":  "v0.2.3",
-        "webSite":  "https://jkanime.net"
+        "version":  "v0.3.0",
+        "webSite":  "https://animeav1.com/"
     },
     {
         "author":  "YeaniFlix",
