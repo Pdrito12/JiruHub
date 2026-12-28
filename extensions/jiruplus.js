@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         JiruPlus
-// @version      v0.1.9
+// @version      v0.1.10
 // @author       JephMD
 // @lang         es
 // @license      MIT
@@ -254,7 +254,7 @@ export default class extends Extension {
 
     // Primario: probar primero los hosts mas fiables (mp4upload, mixdrop, ...).
     const ordered = servers.slice().sort((a, b) => this.rankHost(a.url) - this.rankHost(b.url));
-    for (const s of ordered.slice(0, 3)) {
+    for (const s of ordered.slice(0, 4)) {
       let r = null;
       try {
         r = await this.limit(this.resolveEmbed(s.url, full), 2000, null);
@@ -312,15 +312,14 @@ export default class extends Extension {
     return true;
   }
 
-  // Prioridad de servidores: los que sabemos resolver/reproducir primero.
-  // mixdrop va primero: mp4upload usa el puerto 183 y suele dar timeout/403.
-  // Prioridad de servidores. byse primero y voe como respaldo automatico.
+  // Prioridad de servidores: preferir MP4 directos (más compatibles con mpv)
+  // y dejar HLS/byse como respaldo. Evita casos de "audio sin imagen".
   rankHost(u) {
     const h = (String(u || "").match(/^https?:\/\/([^\/]+)/i) || ["", ""])[1].toLowerCase();
-    if (h.indexOf("byse") !== -1 || h.indexOf("filemoon") !== -1) return 0;
-    if (h.indexOf("voe") !== -1 || h.indexOf("derricknationtop") !== -1 || h.indexOf("ashleyhardat") !== -1) return 1;
-    if (h.indexOf("mixdrop") !== -1 || h.indexOf("mxdrop") !== -1) return 2;
-    if (h.indexOf("mp4upload") !== -1) return 3;
+    if (h.indexOf("mixdrop") !== -1 || h.indexOf("mxdrop") !== -1) return 0;
+    if (h.indexOf("mp4upload") !== -1) return 1;
+    if (h.indexOf("voe") !== -1 || h.indexOf("derricknationtop") !== -1 || h.indexOf("ashleyhardat") !== -1) return 2;
+    if (h.indexOf("byse") !== -1 || h.indexOf("filemoon") !== -1) return 3;
     if (h.indexOf("dood") !== -1 || h.indexOf("playmogo") !== -1 || h.indexOf("ds2") !== -1) return 4;
     return 9;
   }
