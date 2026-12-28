@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         JiruHub Latino
-// @version      v0.3.5
+// @version      v0.3.6
 // @author       jephMD
 // @lang         es
 // @license      MIT
@@ -180,11 +180,18 @@ export default class extends Extension {
   }
 
   async watch(url) {
+    const videoUrl = String(url || "").trim();
+    const fail = message => ({
+      type: "hls",
+      url: "error://" + message,
+      subtitles: []
+    });
+
     // URL directa de MP4 — reproducir sin procesamiento extra
-    if (url.endsWith(".mp4")) {
+    if (/\.mp4(?:[?#]|$)/i.test(videoUrl)) {
       return {
         type: "mp4",
-        url: url,
+        url: videoUrl,
         headers: {
           "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
           "Referer": "https://www.1024terabox.com/",
@@ -195,7 +202,7 @@ export default class extends Extension {
       };
     }
 
-    const surlMatch = url.match(/\/s\/([a-zA-Z0-9_-]+)/);
+    const surlMatch = videoUrl.match(/\/s\/([a-zA-Z0-9_-]+)/);
     const surl = surlMatch ? surlMatch[1] : null;
 
     if (surl) {
@@ -210,7 +217,10 @@ export default class extends Extension {
             "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
             "Referer": "https://www.1024terabox.com/",
             "Origin": "https://www.1024terabox.com"
-          }
+          },
+          connectTimeoutMs: 4000,
+          receiveTimeoutMs: 8000,
+          sendTimeoutMs: 4000
         });
         const infoData = typeof infoRaw === "string" ? JSON.parse(infoRaw) : infoRaw;
 
@@ -253,24 +263,19 @@ export default class extends Extension {
           };
         } else {
           const errno = infoData ? infoData.errno : "desconocido";
-          console.log("[Terabox] API error errno=" + errno);
+          const apiMessage = infoData ? String(infoData.errmsg || "") : "";
+          console.log("[Terabox] API error errno=" + errno + " " + apiMessage);
+          if (String(errno) === "400210" || /verify_v2/i.test(apiMessage)) {
+            return fail("TeraBox pide verificar la sesión o el enlace (verify_v2). Abre el enlace en TeraBox para comprobar que esté disponible e inténtalo otra vez.");
+          }
+          return fail("TeraBox rechazó el enlace (errno " + errno + "). Comprueba que siga compartido.");
         }
       } catch (e) {
         console.log("[Terabox] Error: " + String(e));
+        return fail("No se pudo consultar TeraBox. Comprueba tu conexión e inténtalo de nuevo.");
       }
     }
 
-    // Fallback: devolver URL tal cual con cookies embebidas
-    return {
-      type: "mp4",
-      url: url,
-      headers: {
-        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120.0.0.0 Safari/537.36",
-        "Referer":    "https://www.1024terabox.com/",
-        "Origin":     "https://www.1024terabox.com",
-        "Cookie":     _TB_COOKIE_STR
-      },
-      subtitles: []
-    };
+    return fail("El enlace no es un MP4 directo ni un enlace compartido de TeraBox compatible.");
   }
 }

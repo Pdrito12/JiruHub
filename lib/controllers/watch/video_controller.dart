@@ -491,12 +491,23 @@ class VideoPlayerController extends GetxController {
       return;
     }
     player.stop();
+    error.value = '';
     isGettingWatchData.value = true;
     try {
       await getWatchData();
     } catch (e) {
       logger.severe(e);
       error.value = e.toString();
+      isGettingWatchData.value = false;
+      return;
+    }
+
+    // Cuando una extensión devuelve un error y no ofrece servidores
+    // alternativos, mostrar el motivo directamente en vez de dejar el player
+    // con un indicador de carga sin una URL reproducible.
+    if (watchData!.url.startsWith('error://') && availableServers.isEmpty) {
+      error.value = watchData!.url.replaceFirst('error://', '');
+      isGettingWatchData.value = false;
       return;
     }
 
