@@ -1,6 +1,6 @@
 // ==JiruHubExtension==
 // @name         TioAnime
-// @version      v0.2.2
+// @version      v0.2.3
 // @author       JiruHub
 // @lang         es
 // @license      MIT
@@ -29,16 +29,13 @@ const PRIORITY = [
 ];
 
 const VOE_RE =
-  /(voe\.sx|v-?o-?e\.|voe-video|johnfullwonder|charlestoughrace|derricknationtop|timmaybealready|richardquestionbuilding|nicolehappyoutside|rebeccapracticeloss|jenniferperformer|reitshof|ashleyhardat)/i;
+  /(voe\.sx|v-?o-?e\.|voe-video|brittanytotalunder|johnfullwonder|charlestoughrace|derricknationtop|timmaybealready|richardquestionbuilding|nicolehappyoutside|rebeccapracticeloss|jenniferperformer|reitshof|ashleyhardat)/i;
+// Dominio activo actual + canonical. El dominio real se descubre además
+// dinámicamente desde el redirect JS de voe.sx (los espejos viejos ahora
+// solo generan bucles de redirect / No encontrado).
 const VOE_MIRRORS = [
-  "ashleyhardat.com",
-  "derricknationtop.com",
-  "johnfullwonder.com",
-  "charlestoughrace.com",
-  "timmaybealready.com",
-  "richardquestionbuilding.com",
-  "nicolehappyoutside.com",
-  "rebeccapracticeloss.com",
+  "brittanytotalunder.com",
+  "voe.sx",
 ];
 
 export default class extends Extension {
@@ -91,14 +88,13 @@ export default class extends Extension {
     }
   }
 
+  // QuickJS no implementa new URL(): usar regex para funcionar en la app.
   _refererFor(url) {
-    try {
-      const u = new URL(url);
-      if (/mega\.nz$/.test(u.hostname)) return "https://mega.nz/";
-      return u.origin + "/";
-    } catch (_) {
-      return "https://tioanime.com/";
-    }
+    const m = String(url || "").match(/^(https?:\/\/[^/]+)/i);
+    if (!m) return "https://tioanime.com/";
+    const origin = m[1];
+    if (/^https?:\/\/[^/]*mega\.nz$/i.test(origin)) return "https://mega.nz/";
+    return origin + "/";
   }
 
   _err(tag, extra) {
@@ -298,12 +294,15 @@ export default class extends Extension {
         result = null;
       }
       if (result && result.url && !String(result.url).startsWith("error://")) {
+        const rh = result.headers || {};
+        const referer =
+          rh["Referer"] || rh["referer"] || referers[name] || this._refererFor(embedUrl);
         return {
           type: result.type || "hls",
           url: result.url,
           headers: {
-            ...(result.headers || {}),
-            "Referer": referers[name] || this._refererFor(embedUrl),
+            ...rh,
+            "Referer": referer,
             "X-Primary-Server": name,
             ...baseHeaders,
           },
@@ -395,11 +394,49 @@ export default class extends Extension {
   }
 
   _origin(url) {
-    try {
-      return new URL(url).origin + "/";
-    } catch (_) {
-      return "";
+    const m = String(url || "").match(/^(https?:\/\/[^/]+)/i);
+    return m ? m[1] + "/" : "";
+  }
+
+  // Devuelve HTML, "404" si el archivo no existe, o "" si falló la red.
+  async _voeFetch(page, referer, retries) {
+    for (let attempt = 0; attempt <= retries; attempt++) {
+      try {
+        return await this.request("", {
+          headers: {
+            "Miru-Url": page,
+            "User-Agent": UA,
+            "Accept":
+              "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
+            "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
+            "Referer": referer || "https://google.com/",
+          },
+        });
+      } catch (e) {
+        // dio lanza antes de devolver el body cuando el status es 404.
+        if (/\b404\b/.test(String(e))) return "404";
+        // ddos-guard corta conexiones esporádicamente; reintento breve.
+      }
     }
+    return "";
+  }
+
+  // Sigue hasta 3 redirects JS (voe.sx → dominio rotativo → config).
+  async _voeResolve(page, retries) {
+    let html = await this._voeFetch(page, "https://google.com/", retries);
+    let current = page;
+    for (let hop = 0; hop < 3 && typeof html === "string" && html && html !== "404"; hop++) {
+      if (html.indexOf("application/json") !== -1) break;
+      const red = html.match(
+        /window\.location\.href\s*=\s*['"](https?:\/\/[^'"]+)['"]/i
+      );
+      if (!red) break;
+      const next = red[1].replace(/\\\//g, "/");
+      if (next === current) break;
+      current = next;
+      html = await this._voeFetch(next, page, retries);
+    }
+    return { html, finalUrl: current };
   }
 
   async _watchVoe(embedUrl) {
@@ -407,41 +444,37 @@ export default class extends Extension {
     const id = (src.split("?")[0].split("/").filter(Boolean).pop() || "").trim();
     const search = (src.match(/\?[^#]*/) || [""])[0];
     const host = ((src.match(/^https?:\/\/([^\/]+)/i) || [])[1] || "").toLowerCase();
-    const hosts = [host].concat(VOE_MIRRORS).filter(Boolean);
+    const hosts = [];
+    for (const h of [host].concat(VOE_MIRRORS)) {
+      if (h && !hosts.includes(h)) hosts.push(h);
+    }
     const seen = {};
-    for (const h of hosts) {
+    for (let i = 0; i < hosts.length; i++) {
+      const h = hosts[i];
       if (seen[h]) continue;
       seen[h] = true;
+      // Los dos primeros hosts son los activos: merecen un reintento.
+      const retries = i < 2 ? 1 : 0;
       const page = "https://" + h + "/e/" + id + search;
-      let html = "";
-      try {
-        html = await this.request("", {
-          headers: {
-            "Miru-Url": page,
-            "User-Agent": UA,
-            "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-            "Accept-Language": "es-ES,es;q=0.9,en;q=0.8",
-            "Referer": "https://google.com/",
-          },
-        });
-      } catch (_) {
-        html = "";
+      const res = await this._voeResolve(page, retries);
+      const html = res.html;
+      // Si el archivo fue borrado en VOE, los dominios comparten el mismo
+      // backend: no pierdas tiempo probándolos, pasa al siguiente servidor.
+      if (html === "404" ||
+          (typeof html === "string" &&
+            (/<title[^>]*>\s*404\b/i.test(html) || /404\s*-\s*No encontrado/i.test(html)))) {
+        return this._err("voe-404");
       }
       if (typeof html !== "string" || !html) continue;
-      const red = html.match(/window\.location\.href\s*=\s*['"](https?:\/\/[^'"]+)['"]/i);
-      if (red && html.indexOf("application/json") === -1) {
-        try {
-          const r2 = await this.request("", {
-            headers: { "Miru-Url": red[1], "User-Agent": UA, "Referer": page },
-          });
-          if (typeof r2 === "string" && r2) html = r2;
-        } catch (_) {}
-      }
+      const finalHost =
+        ((res.finalUrl.match(/^https?:\/\/([^\/]+)/i) || [])[1] || h).toLowerCase();
+      // Si el redirect descubrió un dominio nuevo, añádelo a la lista.
+      if (finalHost && !hosts.includes(finalHost)) hosts.splice(i + 1, 0, finalHost);
       let url = "";
-      const jm = html.match(/<script type="application\/json">\["([^"]+)"\]<\/script>/);
+      const jm = html.match(/<script type="application\/json">\["([^"]+)"\]<\/script>/i);
       if (jm) {
         const cfg = this._voeDecode(jm[1]);
-        if (cfg) url = cfg.source || cfg.file || cfg.url || "";
+        if (cfg) url = cfg.source || cfg.direct_access_url || cfg.file || cfg.url || "";
       }
       if (!url) {
         const d = html.match(/decodeURI\(['"]([^'"]+)['"]\)/i);
@@ -454,7 +487,7 @@ export default class extends Extension {
             const b = rev.match(/[A-Za-z0-9+/=_-]{50,}/);
             if (b) {
               const cfg = JSON.parse(this._utf8(this._b64u(b[0])));
-              url = cfg.file || cfg.source || cfg.url || "";
+              url = cfg.source || cfg.file || cfg.direct_access_url || cfg.url || "";
             }
           } catch (_) {}
         }
@@ -471,7 +504,7 @@ export default class extends Extension {
         return {
           type: /\.m3u8/i.test(url) ? "hls" : "mp4",
           url: url,
-          headers: { "Referer": "https://" + h + "/", "User-Agent": UA },
+          headers: { "Referer": "https://" + finalHost + "/", "User-Agent": UA },
         };
       }
     }
