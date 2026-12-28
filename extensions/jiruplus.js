@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         JiruPlus
-// @version      v0.1.8
+// @version      v0.1.9
 // @author       JephMD
 // @lang         es
 // @license      MIT
@@ -53,19 +53,35 @@ export default class extends Extension {
   // para que la app conserve la lista anterior en vez de borrarla.
   blocked(res) {
     return typeof res === "string" &&
-      /(you have been blocked|just a moment|cf-chl|attention required)/i.test(res);
+      /(<title>Just a moment|cf-chl|attention required|you have been blocked|checking your browser)/i.test(res);
   }
 
-  // Intenta latanime.org, luego www y, si Cloudflare sigue bloqueando,
-  // usa el lector de jina.ai con `x-respond-with: html` para obtener el
-  // HTML original (incluidos los botones data-player) sin perder datos.
+  // Valida que la respuesta sea una página real de Latanime (no error/CF).
+  hasContent(res) {
+    if (typeof res !== "string" || res.length < 400) return false;
+    return /\/anime\/|\/ver\/|data-player|class="play-video"|<article\b|\/buscar\?/i.test(res);
+  }
+
+  // Intenta latanime.org, luego www. Si Cloudflare bloquea (403),
+  // usa Google Translate como proxy (entrega el HTML real) y por último jina.ai.
   async fetchPage(path) {
     const url = this.norm(path);
     const targets = [url, url.replace(SITE, "https://www.latanime.org")];
     for (const target of targets) {
       try {
         const res = await this.request("", { headers: this.reqHeaders(target) });
-        if (res && !this.blocked(res)) return res;
+        if (!this.blocked(res) && this.hasContent(res)) return res;
+      } catch (_) {}
+    }
+    const gtargets = [
+      "https://translate.google.com/translate?sl=es&tl=en&hl=en&u=" + encodeURIComponent(url),
+      "https://translate.google.com/translate?sl=auto&tl=en&hl=en&u=" + encodeURIComponent(url),
+      "https://translate.google.com/translate?sl=es&tl=en&hl=en&u=" + encodeURIComponent(url.replace(SITE, "https://www.latanime.org")),
+    ];
+    for (const g of gtargets) {
+      try {
+        const res = await this.request("", { headers: this.reqHeaders(g) });
+        if (!this.blocked(res) && this.hasContent(res)) return res;
       } catch (_) {}
     }
     try {
@@ -76,9 +92,9 @@ export default class extends Extension {
           "x-respond-with": "html",
         },
       });
-      if (res && !this.blocked(res) && typeof res === "string") return res;
+      if (!this.blocked(res) && this.hasContent(res)) return res;
     } catch (_) {}
-    throw new Error("Latanime bloqueó la conexión (403)");
+    throw new Error("Latanime bloqueó la conexión (403). Intenta de nuevo en unos segundos.");
   }
 
   async latest(page) {
@@ -898,11 +914,29 @@ export default class extends Extension {
     };
   }
 
+  // Extrae la URL real si viene envuelta por Google Translate.
+  unwrapTranslate(url) {
+    const s = String(url || "");
+    const m = s.match(/[?&](?:u|url)=([^&]+)/i);
+    if (m && /translate\.goog/i.test(s)) {
+      try { return decodeURIComponent(m[1]); } catch (_) { return m[1]; }
+    }
+    // https://latanime-org.translate.goog/path?_x_tr...
+    const g = s.match(/^https?:\/\/([a-z0-9-]+)\.translate\.goog(\/[^?#]*)?/i);
+    if (g) {
+      const host = g[1].replace(/-([a-z0-9])/g, ".$1");
+      const path = g[2] || "/";
+      return "https://" + host + path;
+    }
+    return s;
+  }
+
   norm(url) {
-    if (!url) return SITE + "/";
-    if (/^https?:/i.test(url)) return url;
-    if (url.indexOf("//") === 0) return "https:" + url;
-    return SITE + (url.charAt(0) === "/" ? "" : "/") + url;
+    let u = this.unwrapTranslate(url);
+    if (!u) return SITE + "/";
+    if (/^https?:/i.test(u)) return u;
+    if (u.indexOf("//") === 0) return "https:" + u;
+    return SITE + (u.charAt(0) === "/" ? "" : "/") + u;
   }
 
   fix(u) {
