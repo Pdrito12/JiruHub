@@ -19,6 +19,7 @@ Aplicación multiplataforma basada en **Miru App**, optimizada para la comunidad
 [![Español](https://img.shields.io/badge/Contenido-Espa%C3%B1ol-F5C518?style=for-the-badge)](./index.json)
 [![Licencia](https://img.shields.io/github/license/Pdrito12/JiruHub?style=for-the-badge)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/Pdrito12/JiruHub?style=for-the-badge)](https://github.com/Pdrito12/JiruHub/stargazers)
+[![Android APK](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/tag/v0.1.4-android)
 [![Issues](https://img.shields.io/github/issues/Pdrito12/JiruHub?style=for-the-badge)](https://github.com/Pdrito12/JiruHub/issues)
 
 </div>
@@ -82,6 +83,22 @@ https://raw.githubusercontent.com/Pdrito12/JiruHub/main/index.json
 | **JiruPlus** | `bangumi` | v0.1.10 | — |
 | **ZonaTMO** | `manga` | v0.1.3 | https://zonatmo.org |
 | **JiruHub Latino** | `bangumi` | v0.3.5 | — |
+
+---
+
+## 📲 Descargar para teléfono (Android)
+
+Descarga el APK y ábrelo en tu teléfono (permite «Instalar aplicaciones desconocidas» si Android lo pide):
+
+<div align="center">
+
+[![Descargar APK arm64-v8a](https://img.shields.io/badge/Descargar-APK%20arm64--v8a%20(64%20bits)-23A55A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/download/v0.1.4-android/JiruHub-arm64-v8a.apk)
+[![Descargar APK armeabi-v7a](https://img.shields.io/badge/APK-armeabi--v7a%20(32%20bits)-0078D6?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/download/v0.1.4-android/JiruHub-armeabi-v7a.apk)
+[![Descargar APK x86_64](https://img.shields.io/badge/APK-x86__64%20(emulador)-FF9500?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/download/v0.1.4-android/JiruHub-x86_64.apk)
+
+</div>
+
+> La mayoría de los teléfonos modernos usan **arm64-v8a**. Si no sabes cuál elegir, descarga ese. Después de instalar, abre **Ajustes → Extensiones → Repositorios** y agrega `https://raw.githubusercontent.com/Pdrito12/JiruHub/main/index.json`.
 
 ---
 
