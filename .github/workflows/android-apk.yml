@@ -77,8 +77,7 @@ jobs:
                       continue
                   # Quitar registerWith(Registrar), reemplazado por onAttachedToEngine
                   txt = re.sub(r'\s*public\s+static\s+void\s+registerWith\s*\(\s*Registrar\s+\w+\s*\)\s*\{[^}]*\}', '', txt)
-                  if 'Registrar' not in txt.replace(old, ''):
-                      txt = txt.replace(old + '\n', '').replace(old + '\r\n', '')
+                  txt = re.sub(r'^\s*import\s+io\.flutter\.plugin\.common\.PluginRegistry\.Registrar;\s*\r?\n?', '', txt, flags=re.M)
                   if txt != open(p, encoding='utf-8', errors='ignore').read():
                       open(p, 'w', encoding='utf-8').write(txt)
                       print('fixed legacy Registrar:', p)
