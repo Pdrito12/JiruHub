@@ -152,23 +152,6 @@ export default class extends Extension {
 
 ---
 
-## 📁 Estructura del proyecto
-
-```txt
-JiruHub/
-├── index.json                 # Catálogo de extensiones y versiones
-├── README.md                  # Documentación (Español)
-├── README-EN.md               # Documentación (English)
-├── extensions/                # Scripts .js de extensiones
-├── assets/
-│   ├── icon/logo.png          # Logo de JiruHub
-│   ├── images/jirufondo.webp  # Arte de fondo
-│   └── screenshot/            # Capturas de la aplicación
-├── icons/                     # Iconos de fuentes y app
-├── jiru-install/              # Instaladores Windows / Linux
-└── .github/workflows/         # CI y publicación
-```
-
 ---
 
 ## 📜 Licencia
