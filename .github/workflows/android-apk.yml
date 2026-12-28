@@ -44,6 +44,30 @@ jobs:
       - name: Obtener dependencias
         run: flutter pub get
 
+      - name: Parchear plugins sin namespace (AGP 8)
+        run: |
+          python3 - <<'PY'
+          import os, re, glob
+          root = os.environ.get('PUB_CACHE', os.path.expanduser('~/.pub-cache'))
+          count = 0
+          for p in glob.glob(root + '/**/android/build.gradle', recursive=True):
+              txt = open(p, encoding='utf-8', errors='ignore').read()
+              if 'namespace ' in txt:
+                  continue
+              man = os.path.join(os.path.dirname(p), 'src/main/AndroidManifest.xml')
+              if not os.path.exists(man):
+                  continue
+              m = re.search(r'package="([^"]+)"', open(man, encoding='utf-8', errors='ignore').read())
+              if not m:
+                  continue
+              txt2 = re.sub(r'android\s*\{', 'android {\n    namespace "' + m.group(1) + '"', txt, count=1)
+              if txt2 != txt:
+                  open(p, 'w', encoding='utf-8').write(txt2)
+                  print('patched:', p, m.group(1))
+                  count += 1
+          print('total patched:', count)
+          PY
+
       - name: Compilar APK de release
         run: flutter build apk --release --split-per-abi
         env:
