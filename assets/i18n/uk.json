@@ -145,6 +145,8 @@
     "check-update": "Перевірити наявність оновлень",
     "new-version": "nueva version 0.1.3 beta",
     "download": "Завантажити оновлення",
+    "install": "Update and install",
+    "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
     "no-update": "Використовується остання версія",
     "not-now": "Не зараз",
     "error": "Не вдалося перевірити наявність оновлень, відбулася мережева помилка"

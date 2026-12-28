@@ -1,12 +1,25 @@
 name: Android APK
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "lib/**"
+      - "android/**"
+      - "assets/**"
+      - "pubspec.yaml"
+      - "pubspec.lock"
+      - ".github/workflows/android-apk.yml"
   workflow_dispatch:
     inputs:
       release_tag:
-        description: "Tag de la release donde publicar los APK"
+        description: "Usa 'auto' para generar una versión nueva o indica un tag concreto"
         required: false
-        default: "v0.1.5-android"
+        default: "auto"
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: write
@@ -29,17 +42,73 @@ jobs:
           flutter-version: "3.29.3"
           channel: stable
 
+      - name: Calcular versión para esta actualización
+        id: app-version
+        env:
+          RELEASE_TAG_INPUT: ${{ inputs.release_tag }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, re, urllib.request
+
+          with open('pubspec.yaml', encoding='utf-8') as f:
+              match = re.search(r'^version:\s*([^+\s]+)', f.read(), re.M)
+          base_version = match.group(1)
+          release_input = os.environ.get('RELEASE_TAG_INPUT', '')
+
+          if release_input and release_input != 'auto':
+              version = release_input.removeprefix('v').removesuffix('-android')
+          else:
+              request = urllib.request.Request(
+                  'https://api.github.com/repos/Pdrito12/JiruHub/releases?per_page=50',
+                  headers={
+                      'Accept': 'application/vnd.github+json',
+                      'User-Agent': 'JiruHub-Android-updater',
+                      'Authorization': f"Bearer {os.environ['GITHUB_TOKEN']}",
+                  },
+              )
+              with urllib.request.urlopen(request, timeout=30) as response:
+                  releases = json.load(response)
+
+              def version_parts(value):
+                  core = re.split(r'[-+]', value)[0]
+                  return tuple(int(part) for part in re.findall(r'\d+', core))
+
+              android_versions = [
+                  release['tag_name'].removeprefix('v').removesuffix('-android')
+                  for release in releases
+                  if release.get('tag_name', '').endswith('-android')
+                  and not release.get('draft', False)
+              ]
+              latest = max(android_versions, key=version_parts) if android_versions else None
+              if latest is None or version_parts(base_version) > version_parts(latest):
+                  version = base_version
+              else:
+                  parts = list(version_parts(latest))
+                  parts[-1] += 1
+                  version = '.'.join(map(str, parts))
+
+          print(f'app_version={version}')
+          print(f'tag_name=v{version}-android')
+          PY
+
       - name: Aceptar licencias de Android SDK
         run: yes | flutter doctor --android-licenses
 
-      - name: Generar keystore de firma
+      - name: Restaurar keystore estable desde GitHub Secrets
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
         run: |
-          keytool -genkeypair -v \
-            -keystore android/app/keystore.jks \
-            -keyalg RSA -keysize 2048 -validity 10000 \
-            -alias jiruhub \
-            -storepass 'JiruHub2026!' -keypass 'JiruHub2026!' \
-            -dname 'CN=JiruHub, OU=JiruHub, O=JiruHub, L=Santo Domingo, ST=DR, C=DO'
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ] || [ -z "$ANDROID_KEYSTORE_PASSWORD" ] || [ -z "$ANDROID_KEY_ALIAS" ]; then
+            echo "Faltan secrets de firma Android (ANDROID_KEYSTORE_*)"
+            exit 1
+          fi
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/jiruhub-release.p12
+          keytool -list -keystore android/app/jiruhub-release.p12 \
+            -storetype PKCS12 -storepass "$ANDROID_KEYSTORE_PASSWORD" \
+            -alias "$ANDROID_KEY_ALIAS" >/dev/null
 
       - name: Obtener dependencias
         run: flutter pub get
@@ -86,12 +155,16 @@ jobs:
           PY
 
       - name: Compilar APK de release
-        run: flutter build apk --release --split-per-abi
+        run: >-
+          flutter build apk --release --split-per-abi
+          --build-name=${{ steps.app-version.outputs.app_version }}
+          --build-number=${{ github.run_number }}
         env:
-          KEYSTORE: keystore.jks
-          KEYSTORE_PASSWORD: 'JiruHub2026!'
-          KEY_ALIAS: jiruhub
-          KEY_PASSWORD: 'JiruHub2026!'
+          KEYSTORE: jiruhub-release.p12
+          KEYSTORE_TYPE: PKCS12
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
 
       - name: Preparar APKs
         run: |
@@ -104,13 +177,15 @@ jobs:
       - name: Publicar Release con los APK
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.release_tag || 'v0.1.5-android' }}
+          tag_name: ${{ steps.app-version.outputs.tag_name }}
           name: JiruHub para Android
           body: |
             Instaladores Android de JiruHub.
             - **JiruHub-arm64-v8a.apk**: mayoría de teléfonos (64 bits)
             - **JiruHub-armeabi-v7a.apk**: teléfonos antiguos (32 bits)
             - **JiruHub-x86_64.apk**: emuladores / tablets x86
+            - Las próximas versiones se instalarán encima con la misma firma; Android siempre pedirá confirmar la instalación.
+            - Esta es la primera APK con la clave estable; para actualizar desde una versión anterior puede ser necesario reinstalar una vez.
           files: apk-out/*.apk
           allowUpdates: true
         env:

@@ -148,6 +148,8 @@
     "check-update": "更新を確認",
     "new-version": "nueva version 0.1.3 beta",
     "download": "更新に移動",
+    "install": "Update and install",
+    "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
     "no-update": "既に最新バージョンです",
     "not-now": "今はしない",
     "error": "更新の確認に失敗しました。ネットワークエラーが発生しました"

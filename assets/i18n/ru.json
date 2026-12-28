@@ -228,6 +228,8 @@
     "check-update": "Проверить наличие обновлений",
     "new-version": "nueva version 0.1.3 beta",
     "download": "Скачать обновление",
+    "install": "Update and install",
+    "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
     "no-update": "Используется последняя версия",
     "not-now": "Не сейчас",
     "error": "Не удалось проверить наличие обновлений, произошла ошибка сети"

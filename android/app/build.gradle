@@ -34,6 +34,7 @@ def _storeFile = file(System.getenv("KEYSTORE") ?: keystoreProperties.getPropert
 def _storePassword = System.getenv("KEYSTORE_PASSWORD") ?: keystoreProperties.getProperty("storePassword")
 def _keyAlias = System.getenv("KEY_ALIAS") ?: keystoreProperties.getProperty("keyAlias")
 def _keyPassword = System.getenv("KEY_PASSWORD") ?: keystoreProperties.getProperty("keyPassword")
+def _storeType = System.getenv("KEYSTORE_TYPE") ?: keystoreProperties.getProperty("storeType") ?: "JKS"
 
 android {
     namespace "com.jiruhub.app"
@@ -63,6 +64,7 @@ android {
 
     signingConfigs {
         release {
+            storeType _storeType
             storeFile _storeFile
             storePassword _storePassword
             keyAlias _keyAlias
@@ -71,6 +73,7 @@ android {
             v2SigningEnabled true
         }
         debug {
+            storeType _storeType
             storeFile _storeFile
             storePassword _storePassword
             keyAlias _keyAlias

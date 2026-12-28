@@ -2,6 +2,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:flutter_markdown/flutter_markdown.dart';
 import 'package:get/get.dart';
@@ -15,6 +16,7 @@ import 'package:jiruhub/views/widgets/messenger.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:device_info_plus/device_info_plus.dart';
+import 'package:path_provider/path_provider.dart';
 
 late PackageInfo packageInfo;
 late AndroidDeviceInfo androidDeviceInfo;
@@ -22,6 +24,17 @@ late WindowsDeviceInfo windowsDeviceInfo;
 late LinuxDeviceInfo linuxDeviceInfo;
 
 class ApplicationUtils {
+  static const MethodChannel _androidUpdates =
+      MethodChannel('com.jiruhub.app/updates');
+
+  static String? get _androidAbi {
+    if (!Platform.isAndroid) return null;
+    for (final abi in const ['arm64-v8a', 'armeabi-v7a', 'x86_64']) {
+      if (androidDeviceInfo.supportedAbis.contains(abi)) return abi;
+    }
+    return null;
+  }
+
   static Future ensureInitialized() async {
     packageInfo = await PackageInfo.fromPlatform();
     final deviceInfo = DeviceInfoPlugin();
@@ -45,15 +58,47 @@ class ApplicationUtils {
   static checkUpdate(BuildContext context, {bool showSnackbar = false}) async {
     try {
       const url =
-          "https://api.github.com/repos/Pdrito12/JiruHub/releases/latest";
+          "https://api.github.com/repos/Pdrito12/JiruHub/releases?per_page=50";
       final res = await dio.get(url);
-      final tagName = res.data["tag_name"] as String;
+      Map<String, dynamic>? release;
+      if (Platform.isAndroid) {
+        for (final item in res.data as List) {
+          final candidate = Map<String, dynamic>.from(item as Map);
+          final tag = candidate['tag_name']?.toString() ?? '';
+          final isAndroidRelease = tag.endsWith('-android');
+          if (candidate['draft'] != true &&
+              isAndroidRelease == Platform.isAndroid) {
+            release = candidate;
+            break;
+          }
+        }
+      } else {
+        release = Map<String, dynamic>.from(res.data as Map);
+      }
+      if (release == null) return;
+      final updateRelease = release;
+      final tagName = updateRelease["tag_name"] as String;
       final remoteVersion = tagName.replaceFirst('v', '');
       debugPrint('remoteVersion: $remoteVersion');
       // Solo avisar si la versión publicada es MÁS NUEVA. Antes bastaba con
       // que fuese distinta, y al llevar la 0.1.4 con la release 0.1.3 el
       // aviso aparecía en cada arranque.
       if (VersionUtils.isNewer(remoteVersion, packageInfo.version)) {
+        final assets = updateRelease['assets'] as List;
+        final expectedName = Platform.isAndroid
+            ? (_androidAbi == null ? null : 'JiruHub-$_androidAbi.apk')
+            : 'JiruHub-$tagName-$_platformSuffix';
+        Map<String, dynamic>? asset;
+        if (expectedName != null) {
+          try {
+            asset = assets.firstWhere(
+              (a) => (a['name'] as String) == expectedName,
+            ) as Map<String, dynamic>;
+          } catch (_) {
+            asset = null;
+          }
+        }
+
         if (kMobileUi) {
           Get.to(
             Scaffold(
@@ -72,19 +117,27 @@ class ApplicationUtils {
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   children: [
-                    Expanded(child: Markdown(data: res.data['body'])),
+                    Expanded(child: Markdown(data: updateRelease['body'])),
                     const SizedBox(height: 16),
                     SizedBox(
                       width: double.infinity,
                       child: PlatformFilledButton(
                         onPressed: () {
                           RouterUtils.pop();
-                          launchUrl(
-                            Uri.parse(res.data['html_url']),
-                            mode: LaunchMode.externalApplication,
-                          );
+                          if (Platform.isAndroid && asset != null) {
+                            _downloadAndInstall(context, asset, remoteVersion);
+                          } else {
+                            launchUrl(
+                              Uri.parse(updateRelease['html_url']),
+                              mode: LaunchMode.externalApplication,
+                            );
+                          }
                         },
-                        child: Text('upgrade.download'.i18n),
+                        child: Text(
+                          Platform.isAndroid && asset != null
+                              ? 'upgrade.install'.i18n
+                              : 'upgrade.download'.i18n,
+                        ),
                       ),
                     )
                   ],
@@ -94,17 +147,6 @@ class ApplicationUtils {
             transition: Transition.rightToLeftWithFade,
           );
           return;
-        }
-
-        final expectedName = 'JiruHub-$tagName-$_platformSuffix';
-        final assets = res.data['assets'] as List;
-        Map<String, dynamic>? asset;
-        try {
-          asset = assets.firstWhere(
-            (a) => (a['name'] as String) == expectedName,
-          ) as Map<String, dynamic>;
-        } catch (_) {
-          asset = null;
         }
 
         showPlatformDialog(
@@ -118,7 +160,7 @@ class ApplicationUtils {
           ),
           content: Markdown(
             shrinkWrap: true,
-            data: res.data['body'],
+            data: updateRelease['body'],
           ),
           actions: [
             PlatformTextButton(
@@ -134,13 +176,13 @@ class ApplicationUtils {
                   _downloadAndInstall(context, asset, remoteVersion);
                 } else {
                   launchUrl(
-                    Uri.parse(res.data['html_url']),
+                    Uri.parse(updateRelease['html_url']),
                     mode: LaunchMode.externalApplication,
                   );
                 }
               },
               child: Text(
-                asset != null ? 'Download & Install' : 'upgrade.download'.i18n,
+                asset != null ? 'upgrade.install'.i18n : 'upgrade.download'.i18n,
               ),
             )
           ],
@@ -172,6 +214,7 @@ class ApplicationUtils {
     Map<String, dynamic> asset,
     String version,
   ) async {
+    var loadingDialogVisible = true;
     Get.dialog(
       const Center(
         child: Card(
@@ -193,10 +236,33 @@ class ApplicationUtils {
 
     try {
       final url = asset['browser_download_url'] as String;
-      final tempDir = Directory.systemTemp.createTempSync('jiruhub_update_');
-      final downloadPath = '${tempDir.path}/${asset['name']}';
+      final tempDir = Platform.isAndroid
+          ? await getTemporaryDirectory()
+          : Directory.systemTemp.createTempSync('jiruhub_update_');
+      final downloadDir = Platform.isAndroid
+          ? Directory('${tempDir.path}/updates')
+          : tempDir;
+      await downloadDir.create(recursive: true);
+      final downloadPath = '${downloadDir.path}/${asset['name']}';
 
       await dio.download(url, downloadPath);
+
+      if (Platform.isAndroid) {
+        Get.back();
+        loadingDialogVisible = false;
+        final status = await _androidUpdates.invokeMethod<String>(
+          'installApk',
+          {'path': downloadPath},
+        );
+        if (status == 'permission_requested' && context.mounted) {
+          showPlatformSnackbar(
+            context: context,
+            title: 'upgrade.install'.i18n,
+            content: 'upgrade.allow-install'.i18n,
+          );
+        }
+        return;
+      }
 
       if (Platform.isLinux) {
         await Process.run('tar', [
@@ -217,10 +283,11 @@ class ApplicationUtils {
       }
 
       Get.back();
+      loadingDialogVisible = false;
 
       await _replaceAndRestart(tempDir);
     } catch (e) {
-      Get.back();
+      if (loadingDialogVisible) Get.back();
       if (context.mounted) {
         showPlatformSnackbar(
           context: context,

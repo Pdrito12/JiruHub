@@ -194,6 +194,8 @@
     "check-update": "Sprawdź dostępność aktualizacji",
     "new-version": "nueva version 0.1.3 beta",
     "download": "Zaktualizuj",
+    "install": "Update and install",
+    "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
     "no-update": "Używasz najnowszej dostępnej wersji aplikacji",
     "not-now": "Nie teraz",
     "error": "Sprawdzenie dostępności aktualizacji zakończone niepowodzeniem, błąd połączenia z internetem"
