@@ -6,7 +6,7 @@
 
 # JiruHub
 
-### Tu puerta de entrada al anime, manga y películas en español
+### Tu puerta de entrada al anime, manga español❤️‍🔥
 
 Aplicación multiplataforma basada en **Miru App**, optimizada para la comunidad hispanohablante mediante un sistema de extensiones en JavaScript.
 
