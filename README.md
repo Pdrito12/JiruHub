@@ -171,6 +171,6 @@ Este proyecto está bajo la licencia [**AGPL-3.0**](LICENSE).
 
 ### ❤️ Hecho con amor para la comunidad hispanohablante
 
-**JiruHub — Anime, manga y películas en español, en un solo lugar**
+**JiruHub — Anime, manga, en un solo lugar**
 
 </div>
