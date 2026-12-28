@@ -776,13 +776,32 @@ export default class extends Extension {
     if (!text || typeof text !== "string") return null;
     const headers = { Referer: referer, "User-Agent": UA };
 
-    let m = text.match(/src\s*:\s*["'](https?:[^"']+\.mp4[^"']*)["']/i) ||
-      text.match(/["'](https?:\\?\/\\?\/[^"'<>\s]+?\.mp4[^"'<>\s]*)["']/i);
-    if (m) return { type: "mp4", url: this.fix(m[1]), headers: headers };
+    // Se recogen URLs candidatas y se valida que la RUTA termine en .mp4/.m3u8;
+    // asi no se confunde el host "www.mp4upload.com" (o un .css del player)
+    // con un archivo .mp4.
+    const urls = [];
+    const push = (raw) => {
+      if (!raw || urls.length > 600) return;
+      urls.push(this.fix(raw));
+    };
+    let m;
+    const reSrc = /src\s*:\s*["'](https?:[^"']+)["']/gi;
+    while ((m = reSrc.exec(text))) push(m[1]);
+    const reQuoted = /["'](https?:(?:\\?\/){2}[^"'<>\s]+)["']/gi;
+    while ((m = reQuoted.exec(text))) push(m[1]);
+    const reBare = /(https?:\/\/[^"'<>\s]+)/gi;
+    while ((m = reBare.exec(text))) push(m[1]);
 
-    m = text.match(/["'](https?:\\?\/\\?\/[^"'<>\s]+?\.m3u8[^"'<>\s]*)["']/i) ||
-      text.match(/(https?:\\?\/\\?\/[^"'<>\s]+?\.m3u8[^"'<>\s]*)/i);
-    if (m) return { type: "hls", url: this.fix(m[1]), headers: headers };
+    for (const u of urls) {
+      if (/\.mp4(?:[?#]|$)/i.test(u)) {
+        return { type: "mp4", url: u, headers: headers };
+      }
+    }
+    for (const u of urls) {
+      if (/\.m3u8(?:[?#]|$)/i.test(u)) {
+        return { type: "hls", url: u, headers: headers };
+      }
+    }
 
     if (text.indexOf("eval(function(p,a,c,k,e") !== -1) {
       const un = this.unpack(text);
