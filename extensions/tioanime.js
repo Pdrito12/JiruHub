@@ -1,6 +1,6 @@
 // ==JiruHubExtension==
 // @name         TioAnime
-// @version      v0.2.0
+// @version      v0.2.1
 // @author       JiruHub
 // @lang         es
 // @license      MIT
@@ -150,8 +150,7 @@ export default class extends Extension {
         title,
         url,
         cover,
-        indicator: eps ? this._clean(eps) : "",
-        subIndicator: type ? this._clean(type) : "",
+        update: eps ? this._clean(eps) : (type ? this._clean(type) : ""),
       });
     }
     return out;
@@ -242,7 +241,12 @@ export default class extends Extension {
 
     episodes.sort((a, b) => a.number - b.number);
 
-    return { title, cover, description, status, genres, url: pageUrl, episodes };
+    const epGroup = {
+      title: "Episodios",
+      urls: episodes.map((ep) => ({ name: ep.title, url: ep.url })),
+    };
+
+    return { title, cover, desc: description, status, genres, url: pageUrl, episodes: [epGroup] };
   }
 
   // ---------- reproducción ----------
@@ -371,7 +375,7 @@ export default class extends Extension {
     if (mp4) {
       const url = mp4[1] || mp4[0];
       if (/^https?:\/\//i.test(url)) {
-        return { type: "video", url, headers: { "Referer": referer, "Origin": this._origin(referer) } };
+        return { type: "mp4", url, headers: { "Referer": referer, "Origin": this._origin(referer) } };
       }
     }
     return null;
@@ -415,7 +419,7 @@ export default class extends Extension {
       html.match(/"url"\s*:\s*"(https:[^"]+\.mp4[^"]*)"/i);
     if (mp4 && mp4[1]) {
       const url = mp4[1].replace(/\\\//g, "/");
-      return { type: "video", url, headers: { "Referer": embedUrl, "Origin": "https://ok.ru/" } };
+      return { type: "mp4", url, headers: { "Referer": embedUrl, "Origin": "https://ok.ru/" } };
     }
     return this._err("okru");
   }
@@ -428,7 +432,7 @@ export default class extends Extension {
     if (!m || !m[1]) return this._err("filemoon");
     const url = m[1].replace(/\\\//g, "/");
     return {
-      type: /\.m3u8/i.test(url) ? "hls" : "video",
+      type: /\.m3u8/i.test(url) ? "hls" : "mp4",
       url,
       headers: { "Referer": embedUrl, "Origin": this._origin(embedUrl) },
     };
@@ -449,7 +453,7 @@ export default class extends Extension {
     if (link.startsWith("//")) link = "https:" + link;
     if (!/^https?:\/\//i.test(link)) link = "https:" + link;
     return {
-      type: "video",
+      type: "mp4",
       url: link,
       headers: { "Referer": embedUrl, "Origin": "https://streamtape.com/" },
     };
@@ -464,7 +468,7 @@ export default class extends Extension {
     const url = m && (m[1] || m[0]);
     if (!url) return this._err("yourupload");
     return {
-      type: "video",
+      type: "mp4",
       url,
       headers: { "Referer": embedUrl, "Origin": "https://www.yourupload.com/" },
     };
@@ -479,7 +483,7 @@ export default class extends Extension {
     const url = m && (m[1] || m[0]);
     if (!url) return this._err("mp4upload");
     return {
-      type: "video",
+      type: "mp4",
       url,
       headers: { "Referer": embedUrl, "Origin": "https://www.mp4upload.com/" },
     };
@@ -498,7 +502,7 @@ export default class extends Extension {
     const rnd = Math.random().toString(36).slice(2, 12);
     const url = body.trim() + rnd + (token ? "?token=" + token + "&" : "?") + "ip=0.0.0.0&token=" + (token || tokenPath);
     return {
-      type: "video",
+      type: "mp4",
       url,
       headers: { "Referer": embedUrl, "Origin": host + "/" },
     };
@@ -527,7 +531,7 @@ export default class extends Extension {
     if (!m || !m[1]) return this._err("netu");
     const url = m[1].replace(/\\\//g, "/");
     return {
-      type: /\.m3u8/i.test(url) ? "hls" : "video",
+      type: /\.m3u8/i.test(url) ? "hls" : "mp4",
       url,
       headers: { "Referer": embedUrl, "Origin": "https://hqq.tv" },
     };
@@ -552,7 +556,7 @@ export default class extends Extension {
         const text = typeof json === "string" ? json : JSON.stringify(json || "");
         const g = (text.match(/"g"\s*:\s*"([^"]+)"/) || [])[1];
         if (g && /^https?:\/\//i.test(g)) {
-          return { type: "video", url: g, headers: { "Referer": "https://mega.nz/" } };
+          return { type: "mp4", url: g, headers: { "Referer": "https://mega.nz/" } };
         }
       } catch (_) {}
     }
