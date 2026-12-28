@@ -19,7 +19,7 @@ Cross-platform app based on **Miru App**, built for the Spanish-speaking communi
 [![Spanish](https://img.shields.io/badge/Content-Spanish-F5C518?style=for-the-badge)](./index.json)
 [![License](https://img.shields.io/github/license/Pdrito12/JiruHub?style=for-the-badge)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/Pdrito12/JiruHub?style=for-the-badge)](https://github.com/Pdrito12/JiruHub/stargazers)
-[![Android APK](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/tag/v0.1.4-android)
+[![Android APK](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/tag/v0.1.5-android)
 [![Issues](https://img.shields.io/github/issues/Pdrito12/JiruHub?style=for-the-badge)](https://github.com/Pdrito12/JiruHub/issues)
 
 </div>
@@ -92,13 +92,15 @@ Download the APK and open it on your phone (allow "Install unknown apps" if Andr
 
 <div align="center">
 
-[![Download APK arm64-v8a](https://img.shields.io/badge/Download-APK%20arm64--v8a%20(64--bit)-23A55A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/download/v0.1.4-android/JiruHub-arm64-v8a.apk)
-[![Download APK armeabi-v7a](https://img.shields.io/badge/APK-armeabi--v7a%20(32--bit)-0078D6?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/download/v0.1.4-android/JiruHub-armeabi-v7a.apk)
-[![Download APK x86_64](https://img.shields.io/badge/APK-x86__64%20(emulator)-FF9500?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/download/v0.1.4-android/JiruHub-x86_64.apk)
+[![Download APK arm64-v8a](https://img.shields.io/badge/Download-APK%20arm64--v8a%20(64--bit)-23A55A?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/download/v0.1.5-android/JiruHub-arm64-v8a.apk)
+[![Download APK armeabi-v7a](https://img.shields.io/badge/APK-armeabi--v7a%20(32--bit)-0078D6?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/download/v0.1.5-android/JiruHub-armeabi-v7a.apk)
+[![Download APK x86_64](https://img.shields.io/badge/APK-x86__64%20(emulator)-FF9500?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/download/v0.1.5-android/JiruHub-x86_64.apk)
 
 </div>
 
 > Most modern phones use **arm64-v8a**; pick that one if unsure. After installing, open **Settings → Extensions → Repositories** and add `https://raw.githubusercontent.com/Pdrito12/JiruHub/main/index.json`.
+>
+> **Upgrading from v0.1.4:** Android may require uninstalling the previous build because the signing key changed. Uninstalling erases locally saved settings.
 
 ---
 
