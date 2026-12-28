@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         Anime Premium
-// @version      v0.2.1
+// @version      v0.2.2
 // @author       YeaniFlix
 // @lang         es
 // @license      MIT
@@ -287,6 +287,11 @@ export default class extends Extension {
     let eps = [];
     if (animeId) {
       eps = await this.loadEpisodes(full, html, animeId);
+    }
+    if (!eps.length) {
+      // Fallback: construir episodios desde la ficha (conteo / #uep / links),
+      // incluso si no se pudo obtener animeId o la API AJAX falló por cookies.
+      eps = this.fallbackEpisodes(html, full);
     }
     if (!eps.length) {
       // Anime sin episodios publicados (p. ej. temporadas proximas) o ficha
