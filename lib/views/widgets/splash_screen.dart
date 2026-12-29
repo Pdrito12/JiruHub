@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -52,6 +53,43 @@ class SplashVideoHolder {
   }
 }
 
+/// Primera pantalla Flutter: se monta antes de inicializar bases de datos,
+/// red y reproductor para que nunca aparezca un frame vacío al abrir Android.
+class StartupSplashApp extends StatefulWidget {
+  const StartupSplashApp({super.key});
+
+  @override
+  State<StartupSplashApp> createState() => _StartupSplashAppState();
+}
+
+class _StartupSplashAppState extends State<StartupSplashApp>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _dots = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  )..repeat(reverse: true);
+
+  @override
+  void dispose() {
+    _dots.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MaterialApp(
+      debugShowCheckedModeBanner: false,
+      theme: ThemeData.dark(useMaterial3: true),
+      home: Scaffold(
+        backgroundColor: const Color(0xFF101014),
+        body: SafeArea(
+          child: Center(child: _FloatingDots(animation: _dots)),
+        ),
+      ),
+    );
+  }
+}
+
 /// Pantalla de carga: reproduce la animación de la mascota si existe.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key, this.onFinished});
@@ -87,6 +125,14 @@ class _SplashScreenState extends State<SplashScreen>
   }
 
   Future<void> _loadIntro() async {
+    if (Platform.isAndroid) {
+      // El splash nativo y StartupSplashApp ya mantienen los puntos visibles
+      // durante el arranque; evita abrir media_kit o esperar al manifiesto.
+      await Future<void>.delayed(const Duration(milliseconds: 450));
+      _finish();
+      return;
+    }
+
     final Set<String> assets;
     try {
       final manifest = await AssetManifest.loadFromAssetBundle(rootBundle);

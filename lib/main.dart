@@ -58,6 +58,13 @@ void main(List<String> args) async {
       return;
     }
 
+    // En Android, mostrar inmediatamente una pantalla de puntos mientras
+    // Hive, la red y media_kit se inicializan. Antes runApp esperaba aquí y
+    // el teléfono permanecía en negro durante toda la inicialización.
+    if (Platform.isAndroid) {
+      runApp(const StartupSplashApp());
+    }
+
     // 主窗口
     await JiruHubDirectory.ensureInitialized();
     await JiruHubStorage.ensureInitialized();
