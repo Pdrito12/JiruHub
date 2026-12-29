@@ -202,8 +202,7 @@ Este proyecto está bajo la licencia [**AGPL-3.0**](LICENSE).
 
 - 🐛 [Reportar un problema](https://github.com/Pdrito12/JiruHub/issues)
 - ⭐ [Dar una estrella al proyecto](https://github.com/Pdrito12/JiruHub/stargazers)
-
----
+- 💻 [Unete a la comunidad de Discord](https://discord.gg/8J2T6vEvJW)
 
 <div align="center">
 
