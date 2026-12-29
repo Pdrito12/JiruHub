@@ -52,8 +52,9 @@ class ApplicationUtils {
     return packageInfo;
   }
 
-  static String get _platformSuffix =>
-      Platform.isWindows ? 'windows.zip' : 'linux.tar.gz';
+  static String get _desktopAssetName => Platform.isWindows
+      ? 'JiruHub-windows-x64.zip'
+      : 'JiruHub-linux-x64.tar.gz';
 
   static checkUpdate(BuildContext context, {bool showSnackbar = false}) async {
     try {
@@ -73,7 +74,18 @@ class ApplicationUtils {
           }
         }
       } else {
-        release = Map<String, dynamic>.from(res.data as Map);
+        for (final item in res.data as List) {
+          final candidate = Map<String, dynamic>.from(item as Map);
+          if (candidate['draft'] == true) continue;
+          final assets = candidate['assets'] as List? ?? const [];
+          final hasDesktopAsset = assets.any(
+            (a) => a is Map && a['name'] == _desktopAssetName,
+          );
+          if (hasDesktopAsset) {
+            release = candidate;
+            break;
+          }
+        }
       }
       if (release == null) return;
       final updateRelease = release;
@@ -87,7 +99,7 @@ class ApplicationUtils {
         final assets = updateRelease['assets'] as List;
         final expectedName = Platform.isAndroid
             ? (_androidAbi == null ? null : 'JiruHub-$_androidAbi.apk')
-            : 'JiruHub-$tagName-$_platformSuffix';
+            : _desktopAssetName;
         Map<String, dynamic>? asset;
         if (expectedName != null) {
           try {

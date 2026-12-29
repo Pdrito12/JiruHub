@@ -424,7 +424,7 @@ detect_asset() {
     case "$os" in
         linux)
             case "$arch" in
-                x64)   patterns=("JiruHub-*-linux-x64.tar.gz" "JiruHub-*-linux.tar.gz") ;;
+                x64)   patterns=("JiruHub-linux-x64.tar.gz" "JiruHub-*-linux-x64.tar.gz" "JiruHub-linux.tar.gz" "JiruHub-*-linux.tar.gz") ;;
                 arm64) patterns=("JiruHub-*-linux-arm64.tar.gz") ;;
                 arm)   patterns=("JiruHub-*-linux-arm.tar.gz") ;;
             esac

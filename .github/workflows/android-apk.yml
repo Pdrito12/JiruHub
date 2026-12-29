@@ -1,4 +1,4 @@
-name: Android APK
+name: JiruHub Releases
 
 on:
   push:
@@ -6,6 +6,8 @@ on:
     paths:
       - "lib/**"
       - "android/**"
+      - "linux/**"
+      - "windows/**"
       - "assets/**"
       - "pubspec.yaml"
       - "pubspec.lock"
@@ -18,29 +20,22 @@ on:
         default: "auto"
 
 concurrency:
-  group: android-apk-${{ github.ref }}
+  group: jiruhub-release-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: write
 
 jobs:
-  build-android-apk:
+  version:
     runs-on: ubuntu-latest
+    outputs:
+      app_version: ${{ steps.app-version.outputs.app_version }}
+      tag_name: ${{ steps.app-version.outputs.tag_name }}
     steps:
       - uses: actions/checkout@v4
         with:
           ref: main
-
-      - uses: actions/setup-java@v4
-        with:
-          distribution: "temurin"
-          java-version: "17"
-
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: "3.29.3"
-          channel: stable
 
       - name: Calcular versión para esta actualización
         id: app-version
@@ -63,7 +58,7 @@ jobs:
                   'https://api.github.com/repos/Pdrito12/JiruHub/releases?per_page=50',
                   headers={
                       'Accept': 'application/vnd.github+json',
-                      'User-Agent': 'JiruHub-Android-updater',
+                      'User-Agent': 'JiruHub-Updater',
                       'Authorization': f"Bearer {os.environ['GITHUB_TOKEN']}",
                   },
               )
@@ -91,6 +86,24 @@ jobs:
           print(f'app_version={version}')
           print(f'tag_name=v{version}-android')
           PY
+
+  build-android-apk:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.3"
+          channel: stable
 
       - name: Aceptar licencias de Android SDK
         run: yes | flutter doctor --android-licenses
@@ -157,7 +170,7 @@ jobs:
       - name: Compilar APK de release
         run: >-
           flutter build apk --release --split-per-abi
-          --build-name=${{ steps.app-version.outputs.app_version }}
+          --build-name=${{ needs.version.outputs.app_version }}
           --build-number=${{ github.run_number }}
         env:
           KEYSTORE: jiruhub-release.p12
@@ -174,25 +187,116 @@ jobs:
           cp build/app/outputs/flutter-apk/app-x86_64-release.apk apk-out/JiruHub-x86_64.apk
           ls -lh apk-out
 
-      - name: Publicar Release con los APK
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ steps.app-version.outputs.tag_name }}
-          name: JiruHub para Android
-          body: |
-            Instaladores Android de JiruHub.
-            - **JiruHub-arm64-v8a.apk**: mayoría de teléfonos (64 bits)
-            - **JiruHub-armeabi-v7a.apk**: teléfonos antiguos (32 bits)
-            - **JiruHub-x86_64.apk**: emuladores / tablets x86
-            - Arranque más rápido del video y límites de espera para las peticiones de extracción de extensiones.
-            - Las próximas versiones se instalarán encima con la misma firma; Android siempre pedirá confirmar la instalación.
-            - Esta es la primera APK con la clave estable; para actualizar desde una versión anterior puede ser necesario reinstalar una vez.
-          files: apk-out/*.apk
-          allowUpdates: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
       - uses: actions/upload-artifact@v4
         with:
           name: JiruHub-APKs
           path: apk-out/*.apk
+
+  build-windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.3"
+          channel: stable
+
+      - name: Obtener dependencias
+        run: flutter pub get
+
+      - name: Compilar aplicación de Windows
+        run: >-
+          flutter build windows --release
+          --build-name=${{ needs.version.outputs.app_version }}
+          --build-number=${{ github.run_number }}
+
+      - name: Empaquetar ZIP para Windows
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Compress-Archive -Path "build/windows/x64/runner/Release/*" -DestinationPath "dist/JiruHub-windows-x64.zip" -Force
+          Get-Item "dist/JiruHub-windows-x64.zip" | Select-Object Name, Length
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JiruHub-Windows
+          path: dist/JiruHub-windows-x64.zip
+
+  build-linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: "3.29.3"
+          channel: stable
+
+      - name: Instalar dependencias de escritorio
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev liblzma-dev libmpv-dev mpv
+
+      - name: Obtener dependencias
+        run: flutter pub get
+
+      - name: Compilar aplicación de Linux
+        run: >-
+          flutter build linux --release
+          --build-name=${{ needs.version.outputs.app_version }}
+          --build-number=${{ github.run_number }}
+
+      - name: Empaquetar paquete para Linux
+        run: |
+          mkdir -p dist
+          tar -czf dist/JiruHub-linux-x64.tar.gz -C build/linux/x64/release/bundle .
+          ls -lh dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: JiruHub-Linux
+          path: dist/JiruHub-linux-x64.tar.gz
+
+  publish-release:
+    needs: [version, build-android-apk, build-windows, build-linux]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: JiruHub-APKs
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: JiruHub-Windows
+          path: dist
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: JiruHub-Linux
+          path: dist
+
+      - name: Publicar Release con Android, Windows y Linux
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.version.outputs.tag_name }}
+          name: JiruHub ${{ needs.version.outputs.app_version }}
+          body: |
+            Descargas de JiruHub:
+            - **Android**: `JiruHub-arm64-v8a.apk` (mayoría de teléfonos), `JiruHub-armeabi-v7a.apk` (32 bits) y `JiruHub-x86_64.apk` (emuladores).
+            - **Windows**: `JiruHub-windows-x64.zip` (descomprime y ejecuta `jiruhub.exe`).
+            - **Linux**: `JiruHub-linux-x64.tar.gz` (requiere gtk3 y mpv).
+            - Inicio más fluido en Android: los puntos de carga aparecen desde el primer momento y se evita la pantalla negra.
+            - Las extensiones se actualizan desde **Extensiones → Repositorio**.
+            - En Android, las próximas versiones se instalan encima con la misma firma.
+          files: dist/*
+          allowUpdates: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

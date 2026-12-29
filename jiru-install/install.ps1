@@ -239,10 +239,10 @@ function Get-LatestRelease {
 function Find-Asset($arch, $assets) {
     # Patrones de búsqueda por prioridad según arquitectura
     $patterns = switch ($arch) {
-        "x64"   { @("JiruHub-*-windows-x64.zip", "JiruHub-*-windows.zip", "*windows*x64*.zip", "*windows*.zip") }
+        "x64"   { @("JiruHub-windows-x64.zip", "JiruHub-*-windows-x64.zip", "JiruHub-windows.zip", "JiruHub-*-windows.zip", "*windows*x64*.zip", "*windows*.zip") }
         "arm64" { @("JiruHub-*-windows-arm64.zip", "JiruHub-*-windows-arm.zip", "*windows*arm*.zip") }
         "x86"   { @("JiruHub-*-windows-x86.zip", "JiruHub-*-windows.zip", "*windows*.zip") }
-        default { @("JiruHub-*-windows.zip", "*windows*.zip") }
+        default { @("JiruHub-windows.zip", "JiruHub-*-windows.zip", "*windows*.zip") }
     }
     foreach ($pattern in $patterns) {
         $regex = "^" + [regex]::Escape($pattern).Replace("\*", ".*") + "$"

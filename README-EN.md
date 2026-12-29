@@ -20,6 +20,7 @@ Cross-platform app based on **Miru App**, built for the Spanish-speaking communi
 [![License](https://img.shields.io/github/license/Pdrito12/JiruHub?style=for-the-badge)](LICENSE)
 [![Stars](https://img.shields.io/github/stars/Pdrito12/JiruHub?style=for-the-badge)](https://github.com/Pdrito12/JiruHub/stargazers)
 [![Android APK](https://img.shields.io/badge/Android-APK-3DDC84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/latest)
+[![PC Windows and Linux](https://img.shields.io/badge/PC-Windows%20%7C%20Linux-0078D6?style=for-the-badge&logo=windows&logoColor=white)](#-download-for-pc-windows-and-linux)
 [![Issues](https://img.shields.io/github/issues/Pdrito12/JiruHub?style=for-the-badge)](https://github.com/Pdrito12/JiruHub/issues)
 
 </div>
@@ -77,12 +78,12 @@ https://raw.githubusercontent.com/Pdrito12/JiruHub/main/index.json
 
 | Extension | Type | Version | Site |
 |---|---|---|---|
-| **TioAnime** | `bangumi` | v0.2.3 | https://tioanime.com |
-| **MonosChinos** | `bangumi` | v0.4.5 | https://monoschinos.st |
-| **Anime Premium** | `bangumi` | v0.3.0 | https://animeav1.com |
+| **TioAnime** | `bangumi` | v0.2.4 | https://tioanime.com |
+| **MonosChinos** | `bangumi` | v0.4.6 | https://monoschinos.st |
+| **Anime Premium** | `bangumi` | v0.3.1 | https://animeav1.com |
 | **JiruPlus** | `bangumi` | v0.1.10 | — |
 | **ZonaTMO** | `manga` | v0.1.3 | https://zonatmo.org |
-| **JiruHub Latino** | `bangumi` | v0.3.5 | — |
+| **JiruHub Latino** | `bangumi` | v0.3.6 | — |
 
 ---
 
@@ -104,11 +105,22 @@ Download the APK and open it on your phone (allow "Install unknown apps" if Andr
 
 ---
 
-## 💻 Installer
+## 💻 Download for PC (Windows and Linux)
 
-### Windows (PowerShell)
+Download the package for your system from the latest GitHub Release:
 
-<img src="https://img.shields.io/badge/Windows-Supported-0078D6?style=for-the-badge&logo=windows&logoColor=white">
+<div align="center">
+
+[![Download Windows x64](https://img.shields.io/badge/Download-Windows%20(x64)-0078D6?style=for-the-badge&logo=windows&logoColor=white)](https://github.com/Pdrito12/JiruHub/releases/latest/download/JiruHub-windows-x64.zip)
+[![Download Linux x64](https://img.shields.io/badge/Download-Linux%20(x64)-FCC624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/Pdrito12/JiruHub/releases/latest/download/JiruHub-linux-x64.tar.gz)
+[![Automatic installer](https://img.shields.io/badge/Installer-Windows%20%7C%20Linux-23A55A?style=for-the-badge&logo=github&logoColor=white)](#-automatic-installer-windows-and-linux)
+
+</div>
+
+### Windows
+
+1. Download `JiruHub-windows-x64.zip`, extract it and run `jiruhub.exe`.
+2. Or use the automatic installer from PowerShell:
 
 ```powershell
 irm https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.ps1 | iex
@@ -116,20 +128,27 @@ irm https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install
 
 ### Linux
 
-<img src="https://img.shields.io/badge/Linux-Supported-2ea043?style=for-the-badge&logo=linux&logoColor=white">
+1. Download `JiruHub-linux-x64.tar.gz`, extract it and run `./jiruhub` (requires `gtk3` and `mpv`).
+2. Or use the automatic installer from a terminal:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/Pdrito12/JiruHub/main/jiru-install/install.sh | bash
 ```
 
-<details>
-<summary>Expected assets in GitHub Releases</summary>
+### Automatic installer (Windows and Linux)
 
-| Platform | Asset |
+The installer looks for the latest GitHub Release, which includes the **Android, Windows and Linux** packages, and lets you install, update or uninstall JiruHub.
+
+<details>
+<summary>Files published in each Release</summary>
+
+| Platform | File |
 |---|---|
-| Linux x64 | `JiruHub-<tag>-linux-x64.tar.gz` or `JiruHub-<tag>-linux.tar.gz` |
-| Linux arm64 | `JiruHub-<tag>-linux-arm64.tar.gz` |
-| Windows x64 | `JiruHub-<tag>-windows-x64.zip` or `JiruHub-<tag>-windows.zip` |
+| Android arm64 | `JiruHub-arm64-v8a.apk` |
+| Android 32-bit | `JiruHub-armeabi-v7a.apk` |
+| Android x86_64 | `JiruHub-x86_64.apk` |
+| Windows x64 | `JiruHub-windows-x64.zip` |
+| Linux x64 | `JiruHub-linux-x64.tar.gz` |
 
 </details>
 
