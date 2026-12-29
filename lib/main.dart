@@ -58,24 +58,17 @@ void main(List<String> args) async {
       return;
     }
 
-    // En Android, mostrar inmediatamente una pantalla de puntos mientras
-    // Hive, la red y media_kit se inicializan. Antes runApp esperaba aquí y
-    // el teléfono permanecía en negro durante toda la inicialización.
-    if (Platform.isAndroid) {
-      runApp(const StartupSplashApp());
-    }
+    final bool isDesktop = !Platform.isAndroid;
 
-    // 主窗口
-    await JiruHubDirectory.ensureInitialized();
-    await JiruHubStorage.ensureInitialized();
-    MiruLog.ensureInitialized();
-    await ApplicationUtils.ensureInitialized();
-    await MiruRequest.ensureInitialized();
-    ExtensionUtils.ensureInitialized();
-    MediaKit.ensureInitialized();
-
-    if (!Platform.isAndroid) {
+    // En escritorio se prepara primero la ventana (oculta hasta el primer
+    // frame de Flutter) y los datos locales que necesita para su tamaño.
+    if (isDesktop) {
+      await JiruHubDirectory.ensureInitialized();
+      await JiruHubStorage.ensureInitialized();
+      MiruLog.ensureInitialized();
+      await ApplicationUtils.ensureInitialized();
       await windowManager.ensureInitialized();
+
       final sizeArr =
           JiruHubStorage.getSetting(SettingKey.windowSize).split(",");
       final savedSize = Size(
@@ -91,13 +84,14 @@ void main(List<String> args) async {
         titleBarStyle: TitleBarStyle.hidden,
         backgroundColor: Colors.black,
       );
-      windowManager.waitUntilReadyToShow(windowOptions, () async {
-        if (kPhonePreview) {
-          await windowManager.setMinimumSize(const Size(320, 480));
-          await windowManager.show();
-          await windowManager.focus();
-          return;
-        }
+      await windowManager.waitUntilReadyToShow(windowOptions, null);
+      if (Platform.isWindows) {
+        // La ventana se crea invisible (opacidad 0) y recién se muestra cuando
+        // Flutter ya pintó el primer frame; así no aparece el destello blanco
+        // que Windows muestra antes de la primera presentación.
+        await windowManager.setOpacity(0);
+      }
+      if (!kPhonePreview) {
         final position = JiruHubStorage.getSetting(SettingKey.windowPosition);
         if (position != null) {
           final offsetArr = position.split(",");
@@ -109,12 +103,38 @@ void main(List<String> args) async {
             await windowManager.setPosition(offset);
           }
         }
-        await windowManager.show();
-        await windowManager.focus();
-        // Arrancar maximizado (pantalla completa nativa con F11).
-        await windowManager.maximize();
-      });
+      }
     }
+
+    MediaKit.ensureInitialized();
+
+    // Preparar el póster del intro (se decodifica una sola vez) para que el
+    // primer frame que pinte Flutter ya muestre la imagen y no un fondo negro.
+    final intro = SplashIntro.instance;
+    await intro.prepare();
+
+    // Arrancar YA el splash con el video de intro. En Android ocurre antes de
+    // inicializar Hive, la red y las extensiones para que el video aparezca
+    // de inmediato, sin pantalla negra ni esperar a que cargue toda la app.
+    runApp(const StartupSplashApp());
+    unawaited(intro.start());
+
+    if (isDesktop) {
+      unawaited(_revealDesktopWindow());
+    }
+
+    // El resto de la inicialización sigue en paralelo mientras se ve el video.
+    if (!isDesktop) {
+      await JiruHubDirectory.ensureInitialized();
+      await JiruHubStorage.ensureInitialized();
+      MiruLog.ensureInitialized();
+      await ApplicationUtils.ensureInitialized();
+    }
+    await MiruRequest.ensureInitialized();
+    ExtensionUtils.ensureInitialized();
+
+    // Salir del splash cuando el video terminó (o falló) y la app ya está lista.
+    await intro.done;
 
     if (Platform.isAndroid) {
       SystemUiOverlayStyle style = const SystemUiOverlayStyle(
@@ -126,12 +146,46 @@ void main(List<String> args) async {
 
     runApp(const MainApp());
 
-    if (!Platform.isAndroid) {
+    if (isDesktop) {
       HardwareKeyboard.instance.addHandler(_handleDesktopShortcuts);
     }
   }, (error, stack) {
     logger.severe("", error, stack);
   });
+}
+
+/// Muestra/enfoca la ventana de escritorio cuando ya hay contenido que pintar.
+///
+/// En Windows el runner nativo recién hace visible la ventana cuando Flutter
+/// dibujó el primer frame; esperar a `isVisible()` evita el destello blanco
+/// que provoca mostrarla antes de tiempo. En Linux la ventana ya está visible
+/// desde que arranca GTK, así que solo se enfoca y maximiza.
+Future<void> _revealDesktopWindow() async {
+  if (Platform.isWindows) {
+    var visible = false;
+    for (var i = 0; i < 300; i++) {
+      visible = await windowManager.isVisible();
+      if (visible) break;
+      await Future<void>.delayed(const Duration(milliseconds: 16));
+    }
+    if (!visible) await windowManager.show();
+    // Dejar que Flutter rasterice y presente el primer frame (el póster) en la
+    // ventana aún invisible; si se hace visible antes, Windows alcanza a
+    // mostrar un destello blanco mientras llega la primera textura.
+    await Future<void>.delayed(const Duration(milliseconds: 250));
+    await windowManager.setOpacity(1);
+  } else {
+    await windowManager.show();
+  }
+
+  if (kPhonePreview) {
+    await windowManager.setMinimumSize(const Size(320, 480));
+    await windowManager.focus();
+    return;
+  }
+  // Arrancar maximizado (pantalla completa nativa con F11).
+  await windowManager.maximize();
+  await windowManager.focus();
 }
 
 /// Evita reabrir la ventana fuera de cualquier monitor. Windows usa
@@ -359,13 +413,11 @@ class _MainAppState extends State<MainApp> {
 
   @override
   Widget build(BuildContext context) {
-    // Punto de inicio: pantalla de carga sencilla con puntos flotando,
-    // visible tanto en móvil como en escritorio.
-    return SplashGate(
-      child: PlatformBuildWidget(
-        androidBuilder: _buildMobileMain,
-        desktopBuilder: _buildDesktopMain,
-      ),
+    // El splash (video de intro) ya se reprodujo en StartupSplashApp antes de
+    // montar MainApp, así que aquí se muestra directamente la app sin repetirlo.
+    return PlatformBuildWidget(
+      androidBuilder: _buildMobileMain,
+      desktopBuilder: _buildDesktopMain,
     );
   }
 }
