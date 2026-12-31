@@ -177,5 +177,30 @@
     "stop": "停止",
     "upgrade": "升级",
     "start": "啟動"
+  },
+
+  "downloads": {
+    "title": "下載",
+    "tab": "下載",
+    "empty": "還沒有下載。",
+    "download": "下載",
+    "queued": "等待中...",
+    "downloading": "下載中",
+    "downloaded": "已下載",
+    "offline-badge": "離線播放",
+    "hint": "下載此集即可在無網路時觀看。",
+    "play": "播放",
+    "cancel": "取消",
+    "delete-confirm": "刪除「{episode}」的下載？",
+    "started": "開始下載：{episode}",
+    "completed": "下載完成：{episode}",
+    "failed": "下載失敗：{error}",
+    "unsupported": "此影片伺服器不支援下載。"
+  },
+  "history": {
+    "title": "歷史記錄",
+    "empty": "還沒有觀看記錄。",
+    "delete-all-confirm": "刪除全部觀看歷史？",
+    "progress-manga": "第 {page} 頁，共 {total} 頁"
   }
 }

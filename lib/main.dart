@@ -10,6 +10,8 @@ import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:jiruhub/controllers/application_controller.dart';
+import 'package:jiruhub/data/services/download_service.dart';
+import 'package:jiruhub/data/services/watched_service.dart';
 import 'package:jiruhub/utils/log.dart';
 import 'package:jiruhub/utils/jiruhub_directory.dart';
 import 'package:jiruhub/utils/request.dart';
@@ -369,6 +371,12 @@ class _MainAppState extends State<MainApp> {
   @override
   void initState() {
     c = Get.put(ApplicationController());
+    if (!Get.isRegistered<DownloadService>()) {
+      Get.put(DownloadService());
+    }
+    if (!Get.isRegistered<WatchedService>()) {
+      Get.put(WatchedService());
+    }
     super.initState();
   }
 

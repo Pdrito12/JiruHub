@@ -23,6 +23,7 @@ class VideoPlayer extends StatefulWidget {
     required this.title,
     required this.detailUrl,
     required this.anilistID,
+    this.cover,
   });
 
   final String title;
@@ -32,6 +33,7 @@ class VideoPlayer extends StatefulWidget {
   final int episodeGroupId;
   final ExtensionService runtime;
   final String anilistID;
+  final String? cover;
 
   @override
   State<VideoPlayer> createState() => _VideoPlayerState();
@@ -51,6 +53,7 @@ class _VideoPlayerState extends State<VideoPlayer> {
         episodeGroupId: widget.episodeGroupId,
         runtime: widget.runtime,
         anilistID: widget.anilistID,
+        cover: widget.cover,
       ),
       tag: widget.title,
     );

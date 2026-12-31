@@ -28,6 +28,7 @@ import 'package:jiruhub/controllers/main_controller.dart';
 import 'package:jiruhub/router/router.dart';
 import 'package:jiruhub/utils/bt_server.dart';
 import 'package:jiruhub/data/services/database_service.dart';
+import 'package:jiruhub/data/services/download_service.dart';
 import 'package:jiruhub/data/services/extension_service.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/layout.dart';
@@ -48,6 +49,7 @@ class VideoPlayerController extends GetxController {
   final int episodeGroupId;
   final ExtensionService runtime;
   final String anilistID;
+  final String? cover;
 
   VideoPlayerController({
     required this.title,
@@ -57,9 +59,25 @@ class VideoPlayerController extends GetxController {
     required this.episodeGroupId,
     required this.runtime,
     required this.anilistID,
+    this.cover,
   });
 
   // 播放器
+
+  /// Descarga (activa o completada) del episodio que se está reproduciendo.
+  final currentDownload = Rxn<DownloadTask>();
+
+  /// True cuando el episodio actual se está reproduciendo desde una descarga
+  /// local (sin usar la red).
+  final isOfflinePlayback = false.obs;
+
+  int _activeEpisodeIndex = -1;
+  Duration _lastPos = Duration.zero;
+  Duration _lastDur = Duration.zero;
+  int _lastSavedSecond = -1;
+  int _lastSavedMs = 0;
+  Timer? _historyTimer;
+
   final player = Player();
   late final videoController = VideoController(
     player,
@@ -312,6 +330,22 @@ class VideoPlayerController extends GetxController {
   _initPlayer() {
     // 切换剧集
     ever(index, (callback) {
+      // Guardar el progreso del episodio que se acaba de dejar.
+      final prevIndex = _activeEpisodeIndex;
+      if (prevIndex >= 0 && prevIndex != callback) {
+        final pos = _lastPos.inSeconds;
+        final dur = _lastDur.inSeconds;
+        if (pos > 0 && dur > 0) {
+          unawaited(_saveHistory(
+            episodeIndex: prevIndex,
+            positionSeconds: pos,
+            durationSeconds: dur,
+            allowScreenshot: false,
+          ));
+        }
+      }
+      _lastPos = Duration.zero;
+      _lastDur = Duration.zero;
       _autoCropAppliedForCurrent = false;
       contentCropRect.value = null;
       _autoCropRetryTimer?.cancel();
@@ -336,7 +370,21 @@ class VideoPlayerController extends GetxController {
 
     // 自动切换下一集
     player.stream.completed.listen((event) {
-      if (!event || playMode.value == PlaylistMode.single) {
+      if (!event) {
+        return;
+      }
+      // Al terminar el episodio, guardarlo como visto hasta el final.
+      final doneDur = _lastDur.inSeconds > 0
+          ? _lastDur.inSeconds
+          : duration.value.inSeconds;
+      if (doneDur > 0) {
+        unawaited(_saveHistory(
+          episodeIndex: index.value,
+          positionSeconds: doneDur,
+          durationSeconds: doneDur,
+        ));
+      }
+      if (playMode.value == PlaylistMode.single) {
         return;
       }
       if (playMode.value == PlaylistMode.loop) {
@@ -420,6 +468,7 @@ class VideoPlayerController extends GetxController {
       if (dlnaDevice.value != null) {
         return;
       }
+      _lastDur = event;
       duration.value = event;
     });
 
@@ -429,6 +478,11 @@ class VideoPlayerController extends GetxController {
         return;
       }
       isPlaying.value = event;
+      // Al pausar, guardar el progreso para que aparezca en el historial
+      // aunque la app se cierre de forma inesperada.
+      if (!event && _playerEverOpened) {
+        _saveHistoryIfMoved();
+      }
       // Reaplica Auto-crop al empezar a reproducir un capítulo/video nuevo.
       if (event &&
           (videoFitMode.value == 1 || videoFitMode.value == 3) &&
@@ -442,6 +496,7 @@ class VideoPlayerController extends GetxController {
       if (dlnaDevice.value != null) {
         return;
       }
+      _lastPos = event;
       position.value = event;
     });
 
@@ -482,6 +537,26 @@ class VideoPlayerController extends GetxController {
         }
       }
     });
+
+    // Guardado periódico del progreso para que el historial esté siempre al día
+    // aunque el reproductor se cierre sin pasar por onClose.
+    _historyTimer?.cancel();
+    _historyTimer = Timer.periodic(const Duration(seconds: 12), (_) {
+      if (!_playerEverOpened || dlnaDevice.value != null) return;
+      _saveHistoryIfMoved();
+    });
+  }
+
+  void _saveHistoryIfMoved() {
+    if (dlnaDevice.value != null) return;
+    final posSec = _lastPos.inSeconds;
+    final durSec = _lastDur.inSeconds;
+    if (posSec <= 0 || durSec <= 0) return;
+    if (posSec == _lastSavedSecond) return;
+    if ((DateTime.now().millisecondsSinceEpoch - _lastSavedMs) < 4000) return;
+    _lastSavedSecond = posSec;
+    _lastSavedMs = DateTime.now().millisecondsSinceEpoch;
+    unawaited(_saveHistory());
   }
 
   // 播放
@@ -490,6 +565,8 @@ class VideoPlayerController extends GetxController {
     if (!Get.isRegistered<VideoPlayerController>(tag: title)) {
       return;
     }
+    _activeEpisodeIndex = index.value;
+    _refreshDownloadState();
     player.stop();
     error.value = '';
     isGettingWatchData.value = true;
@@ -528,7 +605,9 @@ class VideoPlayerController extends GetxController {
           await dlnaDevice.value!.play();
         } else {
           final primaryUrl = watchData!.url;
-          unawaited(getQuality());
+          if (!isOfflinePlayback.value) {
+            unawaited(getQuality());
+          }
 
           logger.info('Intentando servidor primario: ${currentServerName.value} → $primaryUrl');
           bool worked = await _tryOpenPlayer(
@@ -708,6 +787,28 @@ class VideoPlayerController extends GetxController {
     serverReferers.clear();
     serverFailedMessage.value = '';
     final playUrl = playList[index.value].url;
+
+    // Si el episodio está descargado, reproducirlo desde el archivo local sin
+    // tocar la red (funciona sin conexión).
+    final offline = DownloadService.to.completedFor(
+      runtime.extension.package,
+      detailUrl,
+      episodeGroupId,
+      playUrl,
+    );
+    if (offline != null) {
+      isOfflinePlayback.value = true;
+      watchData = ExtensionBangumiWatch(
+        type: offline.kind == DownloadKind.hls
+            ? ExtensionWatchBangumiType.hls
+            : ExtensionWatchBangumiType.mp4,
+        url: Uri.file(DownloadService.to.absoluteFile(offline)).toString(),
+        subtitles: DownloadService.to.localSubtitles(offline),
+      );
+      return;
+    }
+    isOfflinePlayback.value = false;
+
     watchData = await runtime.watch(playUrl) as ExtensionBangumiWatch;
 
     final headers = watchData!.headers;
@@ -1264,44 +1365,88 @@ class VideoPlayerController extends GetxController {
   }
 
   // 保存历史记录
-  _saveHistory() async {
-    if (duration.value.inSeconds == 0) {
+  Future<void> _saveHistory({
+    int? episodeIndex,
+    int? positionSeconds,
+    int? durationSeconds,
+    bool allowScreenshot = true,
+  }) async {
+    final epIdx = episodeIndex ?? index.value;
+    if (epIdx < 0 || epIdx >= playList.length) return;
+    final posSec = positionSeconds ?? player.state.position.inSeconds;
+    final durSec = durationSeconds ?? player.state.duration.inSeconds;
+    if (durSec <= 0 || posSec <= 0) {
       return;
     }
 
-    final tempDir = JiruHubDirectory.getCacheDirectory;
-    final coverDir = path.join(tempDir, 'history_cover');
-    Directory(coverDir).createSync(recursive: true);
-    final epName = playList[index.value].name;
-    final filename = '${title}_$epName';
-    final file = File(
-        path.join(coverDir, md5.convert(utf8.encode(filename)).toString()));
-    if (file.existsSync()) {
-      file.deleteSync(recursive: true);
+    final epName = playList[epIdx].name;
+    String? coverPath;
+    try {
+      final tempDir = JiruHubDirectory.getCacheDirectory;
+      final coverDir = path.join(tempDir, 'history_cover');
+      Directory(coverDir).createSync(recursive: true);
+      final filename = '${title}_$epName';
+      final file = File(path.join(
+        coverDir,
+        md5.convert(utf8.encode(filename)).toString(),
+      ));
+      Uint8List? data;
+      if (allowScreenshot && _playerEverOpened) {
+        try {
+          data = await player.screenshot();
+        } catch (e) {
+          logger.warning('history screenshot error: $e');
+        }
+      }
+      if (data != null && data.isNotEmpty) {
+        try {
+          if (file.existsSync()) file.deleteSync();
+        } catch (_) {}
+        await file.writeAsBytes(data, flush: true);
+        coverPath = file.path;
+      } else if (file.existsSync()) {
+        coverPath = file.path;
+      }
+    } catch (e) {
+      logger.warning('history cover error: $e');
     }
 
-    final data = await player.screenshot();
-    if (data == null) {
-      return;
+    // Si no hay captura, conservar la portada anterior o usar la portada de
+    // la extensión para que la tarjeta del historial nunca quede vacía.
+    History? existing;
+    try {
+      existing = await DatabaseService.getHistoryByPackageAndUrl(
+        runtime.extension.package,
+        detailUrl,
+      );
+    } catch (_) {}
+    coverPath ??= existing?.cover;
+    if (coverPath == null || coverPath.isEmpty) {
+      final c = cover;
+      if (c != null && c.isNotEmpty) coverPath = c;
     }
-    await file.writeAsBytes(data);
 
     logger.info('save history');
-
-    await DatabaseService.putHistory(
-      History()
-        ..url = detailUrl
-        ..cover = file.path
-        ..episodeGroupId = episodeGroupId
-        ..package = runtime.extension.package
-        ..type = runtime.extension.type
-        ..episodeId = index.value
-        ..episodeTitle = epName
-        ..title = title
-        ..progress = player.state.position.inSeconds.toString()
-        ..totalProgress = player.state.duration.inSeconds.toString(),
-    );
-    await Get.find<HomePageController>().onRefresh();
+    try {
+      await DatabaseService.putHistory(
+        History()
+          ..url = detailUrl
+          ..cover = coverPath
+          ..episodeGroupId = episodeGroupId
+          ..package = runtime.extension.package
+          ..type = runtime.extension.type
+          ..episodeId = epIdx
+          ..episodeTitle = epName
+          ..title = title
+          ..progress = posSec.toString()
+          ..totalProgress = durSec.toString(),
+      );
+      if (Get.isRegistered<HomePageController>()) {
+        await Get.find<HomePageController>().onRefresh();
+      }
+    } catch (e) {
+      logger.warning('save history error: $e');
+    }
   }
 
   // 判断文件是否是字幕
@@ -1343,6 +1488,62 @@ class VideoPlayerController extends GetxController {
     }
     initSidebarTab.value = tab;
     showSidebar.value = true;
+  }
+
+  // === Descargas offline ===
+
+  void _refreshDownloadState() {
+    if (index.value < 0 || index.value >= playList.length) {
+      currentDownload.value = null;
+      return;
+    }
+    currentDownload.value = DownloadService.to.taskForEpisode(
+      runtime.extension.package,
+      detailUrl,
+      episodeGroupId,
+      playList[index.value].url,
+    );
+  }
+
+  /// Inicia la descarga del episodio actual para verlo sin conexión.
+  DownloadTask startCurrentDownload() {
+    final service = DownloadService.to;
+    final episode = playList[index.value];
+    final task = service.start(
+      runtime: runtime,
+      title: title,
+      cover: cover,
+      detailUrl: detailUrl,
+      episodeGroupId: episodeGroupId,
+      episodeIndex: index.value,
+      episode: episode,
+    );
+    currentDownload.value = task;
+    return task;
+  }
+
+  Future<void> cancelCurrentDownload() async {
+    final task = currentDownload.value;
+    if (task == null) return;
+    await DownloadService.to.cancel(task.meta.id);
+    _refreshDownloadState();
+  }
+
+  Future<void> deleteCurrentDownload() async {
+    final task = currentDownload.value;
+    if (task == null) return;
+    await DownloadService.to.delete(task.meta.id);
+    _refreshDownloadState();
+  }
+
+  void retryCurrentDownload() {
+    final task = currentDownload.value;
+    if (task == null) {
+      startCurrentDownload();
+      return;
+    }
+    DownloadService.to.retry(task.meta.id);
+    _refreshDownloadState();
   }
 
   // 添加本地字幕文件
@@ -1596,8 +1797,15 @@ class VideoPlayerController extends GetxController {
 
   @override
   void onClose() async {
+    _historyTimer?.cancel();
     _autoCropRetryTimer?.cancel();
     _autoCropWatchTimer?.cancel();
+    final posBeforeClose = player.state.position.inSeconds > 0
+        ? player.state.position.inSeconds
+        : _lastPos.inSeconds;
+    final durBeforeClose = player.state.duration.inSeconds > 0
+        ? player.state.duration.inSeconds
+        : _lastDur.inSeconds;
     if (JiruHubStorage.getSetting(SettingKey.autoTracking) && anilistID != "") {
       AniListProvider.editList(
         status: AnilistMediaListStatus.current,
@@ -1620,6 +1828,16 @@ class VideoPlayerController extends GetxController {
     }
     _dlnaTimer?.cancel();
     try { player.pause(); } catch (_) {}
+    // Guardar el historial antes de detener el reproductor: así se conserva la
+    // captura del frame actual y el progreso exacto aunque el cierre sea rápido.
+    if (_playerEverOpened && posBeforeClose > 0 && durBeforeClose > 0) {
+      try {
+        await _saveHistory(
+          positionSeconds: posBeforeClose,
+          durationSeconds: durBeforeClose,
+        );
+      } catch (_) {}
+    }
     if (!_playerEverOpened) {
       // Si nunca se abrió un source, inicializar el pipeline de render con
       // un source local antes de stop/dispose para evitar SIGSEGV en libmpv.
@@ -1634,9 +1852,6 @@ class VideoPlayerController extends GetxController {
         await Future.delayed(const Duration(milliseconds: 400));
       } catch (_) {}
     }
-    try {
-      await _saveHistory();
-    } catch (_) {}
     try {
       player.dispose();
     } catch (e) {

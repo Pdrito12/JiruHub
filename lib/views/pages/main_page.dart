@@ -4,7 +4,9 @@ import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:go_router/go_router.dart';
+import 'package:jiruhub/views/pages/downloads_page.dart';
 import 'package:jiruhub/views/pages/extension/extension_page.dart';
+import 'package:jiruhub/views/pages/history_page.dart';
 import 'package:jiruhub/views/pages/home_page.dart';
 import 'package:jiruhub/controllers/main_controller.dart';
 import 'package:jiruhub/views/pages/search/search_page.dart';
@@ -203,6 +205,28 @@ class _DesktopMainPageState extends State<DesktopMainPage> with WindowListener {
                 router.go('/extension');
               },
             ),
+            fluent.PaneItem(
+              icon: const Icon(
+                fluent.FluentIcons.cloud_download,
+                color: JiruColors.yellow,
+              ),
+              title: Text('downloads.title'.i18n),
+              body: const DownloadsPage(),
+              onTap: () {
+                router.go('/downloads');
+              },
+            ),
+            fluent.PaneItem(
+              icon: const Icon(
+                fluent.FluentIcons.history,
+                color: JiruColors.yellow,
+              ),
+              title: Text('history.title'.i18n),
+              body: const HistoryPage(),
+              onTap: () {
+                router.go('/history');
+              },
+            ),
           ],
         ),
       ),
@@ -264,6 +288,7 @@ class _AndroidMainPageState extends fluent.State<AndroidMainPage> {
     HomePage(),
     SearchPage(),
     ExtensionPage(),
+    DownloadsPage(),
     SettingsPage(),
   ];
 
@@ -283,6 +308,7 @@ class _AndroidMainPageState extends fluent.State<AndroidMainPage> {
       _Destination(Icons.search_outlined, Icons.search, 'common.search'.i18n),
       _Destination(
           Icons.extension_outlined, Icons.extension, 'common.extension'.i18n),
+      _Destination(Icons.download_outlined, Icons.download, 'downloads.tab'.i18n),
       _Destination(
           Icons.settings_outlined, Icons.settings, 'common.settings'.i18n),
     ];

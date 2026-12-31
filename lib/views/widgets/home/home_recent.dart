@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:jiruhub/models/history.dart';
+import 'package:jiruhub/router/router.dart';
+import 'package:jiruhub/views/pages/history_page.dart';
 import 'package:jiruhub/views/widgets/home/home_resent_card.dart';
 import 'package:jiruhub/utils/i18n.dart';
+import 'package:jiruhub/utils/phone_preview.dart';
 import 'package:jiruhub/utils/theme.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 
@@ -26,10 +30,62 @@ class _HomeRecentState extends State<HomeRecent> {
         curve: Curves.ease);
   }
 
+  void _openHistory() {
+    if (kMobileUi) {
+      Get.to(() => const HistoryPage());
+    } else {
+      router.push('/history');
+    }
+  }
+
+  Widget _seeAllButton() {
+    return InkWell(
+      borderRadius: const BorderRadius.all(Radius.circular(6)),
+      onTap: _openHistory,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'common.show-all'.i18n,
+              style: const TextStyle(
+                color: JiruColors.yellow,
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const Icon(
+              Icons.chevron_right,
+              color: JiruColors.yellow,
+              size: 18,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _buildAndroidHomeRecent(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Padding(
+          padding: const EdgeInsets.only(left: 4, bottom: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Text(
+                'home.continue-watching'.i18n,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              _seeAllButton(),
+            ],
+          ),
+        ),
         SizedBox(
           height: 200,
           child: ListView.builder(
@@ -71,6 +127,8 @@ class _HomeRecentState extends State<HomeRecent> {
             ),
             Row(
               children: [
+                _seeAllButton(),
+                const SizedBox(width: 8),
                 _RoundArrowButton(
                   icon: Icons.chevron_left,
                   onTap: () => _horzontalMove(true),

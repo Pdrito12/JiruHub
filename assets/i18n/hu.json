@@ -206,8 +206,9 @@
                 "qualitys": "Minőségek",
                 "torrentFiles": "Torrent Fájlok",
                 "tracks": "Trackek",
-                "settings": "Beállítások"
-            },
+                "settings": "Beállítások",
+        "download": "Letöltés"
+      },
             "subtitle": {
                 "title": "Felirat",
                 "font-size": "Betűméret",
@@ -325,5 +326,30 @@
         "episodes": "Epizódok",
         "manga-chapter-read": "Manga Fejezetek Elolvasva: {chapters}",
         "anime-episode-watch": "Anime Epizódok Megnézve: {episodes}"
-    }
+    },
+
+  "downloads": {
+    "title": "Letöltések",
+    "tab": "Letöltések",
+    "empty": "Még nincs letöltés.",
+    "download": "Letöltés",
+    "queued": "Várakozás...",
+    "downloading": "Letöltés",
+    "downloaded": "Letöltve",
+    "offline-badge": "Offline lejátszás",
+    "hint": "Töltsd le ezt az epizódot, hogy internet nélkül is megnézhesd.",
+    "play": "Lejátszás",
+    "cancel": "Mégse",
+    "delete-confirm": "Törlöd a(z) \"{episode}\" letöltését?",
+    "started": "Letöltés elindítva: {episode}",
+    "completed": "Letöltés kész: {episode}",
+    "failed": "Letöltési hiba: {error}",
+    "unsupported": "Ez a videoszerver nem tölthető le."
+  },
+  "history": {
+    "title": "Előzmények",
+    "empty": "Még nem néztél meg semmit.",
+    "delete-all-confirm": "Törlöd a teljes előzményt?",
+    "progress-manga": "{page}. oldal / {total}"
+  }
 }

@@ -40,6 +40,7 @@ class WatchPage extends StatelessWidget {
           episodeGroupId: episodeGroupId,
           detailUrl: detailUrl,
           anilistID: anilistID,
+          cover: cover,
         );
       case ExtensionType.manga:
         return ComicReader(

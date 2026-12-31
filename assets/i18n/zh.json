@@ -185,7 +185,8 @@
         "qualitys": "画质",
         "torrentFiles": "种子文件列表",
         "tracks": "音轨和字幕",
-        "settings": "设置"
+        "settings": "设置",
+        "download": "下载"
       },
       "subtitle": {
         "title": "字幕",
@@ -291,5 +292,30 @@
     "episodes": "进度",
     "manga-chapter-read": "看过的漫画章节: {chapters}",
     "anime-episode-watch": "看过的动画剧集: {episodes}"
+  },
+
+  "downloads": {
+    "title": "下载",
+    "tab": "下载",
+    "empty": "还没有下载。",
+    "download": "下载",
+    "queued": "等待中...",
+    "downloading": "下载中",
+    "downloaded": "已下载",
+    "offline-badge": "离线播放",
+    "hint": "下载此集即可在无网络时观看。",
+    "play": "播放",
+    "cancel": "取消",
+    "delete-confirm": "删除“{episode}”的下载？",
+    "started": "开始下载：{episode}",
+    "completed": "下载完成：{episode}",
+    "failed": "下载失败：{error}",
+    "unsupported": "此视频服务器不支持下载。"
+  },
+  "history": {
+    "title": "历史记录",
+    "empty": "还没有观看记录。",
+    "delete-all-confirm": "删除全部观看历史？",
+    "progress-manga": "第 {page} 页，共 {total} 页"
   }
 }

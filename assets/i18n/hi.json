@@ -173,5 +173,30 @@
     "stopped": "BT सर्वर रुका हुआ है",
     "version": "संस्करण {version}",
     "start": "शुरू करें"
+  },
+
+  "downloads": {
+    "title": "डाउनलोड",
+    "tab": "डाउनलोड",
+    "empty": "अभी तक कोई डाउनलोड नहीं।",
+    "download": "डाउनलोड करें",
+    "queued": "प्रतीक्षा में...",
+    "downloading": "डाउनलोड हो रहा है",
+    "downloaded": "डाउनलोड हो गया",
+    "offline-badge": "ऑफ़लाइन चल रहा है",
+    "hint": "इस एपिसोड को बिना इंटरनेट देखने के लिए डाउनलोड करें।",
+    "play": "चलाएँ",
+    "cancel": "रद्द करें",
+    "delete-confirm": "\"{episode}\" का डाउनलोड हटाएँ?",
+    "started": "डाउनलोड शुरू: {episode}",
+    "completed": "डाउनलोड पूरा: {episode}",
+    "failed": "डाउनलोड विफल: {error}",
+    "unsupported": "इस वीडियो सर्वर को डाउनलोड नहीं किया जा सकता।"
+  },
+  "history": {
+    "title": "इतिहास",
+    "empty": "अभी तक कुछ नहीं देखा।",
+    "delete-all-confirm": "पूरा देखने का इतिहास हटाएँ?",
+    "progress-manga": "पृष्ठ {page} / {total}"
   }
 }

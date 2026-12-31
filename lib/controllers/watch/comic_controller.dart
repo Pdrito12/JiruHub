@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:fluent_ui/fluent_ui.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
@@ -5,6 +7,7 @@ import 'package:jiruhub/data/providers/anilist_provider.dart';
 import 'package:jiruhub/models/index.dart';
 import 'package:jiruhub/controllers/watch/reader_controller.dart';
 import 'package:jiruhub/data/services/database_service.dart';
+import 'package:jiruhub/data/services/watched_service.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:extended_image/extended_image.dart';
 import 'package:jiruhub/utils/jiruhub_storage.dart';
@@ -46,6 +49,9 @@ class ComicController extends ReaderController<ExtensionMangaWatch> {
 
   final isZoom = false.obs;
 
+  // Índice del capítulo al que pertenece el watchData cargado actualmente.
+  int _loadedForIndex = -1;
+
   @override
   void onInit() {
     _initSetting();
@@ -56,6 +62,8 @@ class ComicController extends ReaderController<ExtensionMangaWatch> {
       final pos = itemPositionsListener.itemPositions.value.first;
       currentPage.value = pos.index;
     });
+    // Al llegar a la última página, marcar el capítulo como leído.
+    ever(currentPage, (_) => _checkWatched());
 
     ever(readType, (callback) {
       _jumpPage(currentPage.value);
@@ -66,9 +74,18 @@ class ComicController extends ReaderController<ExtensionMangaWatch> {
       );
     });
     // 如果切换章节，重置当前页码
-    ever(super.index, (callback) => currentPage.value = 0);
+    ever(super.index, (callback) {
+      _loadedForIndex = -1;
+      currentPage.value = 0;
+    });
     ever(super.watchData, (callback) async {
-      if (isRecover.value || callback == null) {
+      if (callback == null) {
+        _loadedForIndex = -1;
+        return;
+      }
+      _loadedForIndex = index.value;
+      if (isRecover.value) {
+        _checkWatched();
         return;
       }
 
@@ -83,12 +100,31 @@ class ComicController extends ReaderController<ExtensionMangaWatch> {
           history.progress.isEmpty ||
           episodeGroupId != history.episodeGroupId ||
           history.episodeId != index.value) {
+        _checkWatched();
         return;
       }
       currentPage.value = int.parse(history.progress);
       _jumpPage(currentPage.value);
+      _checkWatched();
     });
     super.onInit();
+  }
+
+  /// Marca el capítulo actual como terminado cuando se alcanza su última
+  /// página, para que aparezca atenuado en la lista de capítulos.
+  void _checkWatched() {
+    final data = super.watchData.value;
+    if (data == null || data.urls.isEmpty) return;
+    if (_loadedForIndex != index.value) return;
+    if (currentPage.value < data.urls.length - 1) return;
+    unawaited(
+      WatchedService.to.markWatched(
+        package: super.runtime.extension.package,
+        detailUrl: super.detailUrl,
+        episodeGroupId: super.episodeGroupId,
+        episodeUrl: playList[index.value].url,
+      ),
+    );
   }
 
   onKey(RawKeyEvent event) {
@@ -184,6 +220,18 @@ class ComicController extends ReaderController<ExtensionMangaWatch> {
     if (super.watchData.value != null) {
       // 获取所有页数量
       final pages = super.watchData.value!.urls.length;
+      if (_loadedForIndex == index.value &&
+          pages > 0 &&
+          currentPage.value >= pages - 1) {
+        unawaited(
+          WatchedService.to.markWatched(
+            package: super.runtime.extension.package,
+            detailUrl: super.detailUrl,
+            episodeGroupId: super.episodeGroupId,
+            episodeUrl: playList[index.value].url,
+          ),
+        );
+      }
       super.addHistory(
         currentPage.value.toString(),
         pages.toString(),

@@ -7,6 +7,8 @@ import 'package:go_router/go_router.dart';
 import 'package:jiruhub/data/providers/anilist_provider.dart';
 import 'package:jiruhub/models/index.dart';
 import 'package:jiruhub/views/pages/detail_page.dart';
+import 'package:jiruhub/views/pages/downloads_page.dart';
+import 'package:jiruhub/views/pages/history_page.dart';
 import 'package:jiruhub/utils/phone_preview.dart';
 import 'package:jiruhub/views/pages/extension/extension_page.dart';
 import 'package:jiruhub/views/pages/extension/extension_repo_page.dart';
@@ -73,6 +75,14 @@ final router = GoRouter(
         GoRoute(
           path: '/extension',
           builder: (context, state) => _animation(const ExtensionPage()),
+        ),
+        GoRoute(
+          path: '/downloads',
+          builder: (context, state) => _animation(const DownloadsPage()),
+        ),
+        GoRoute(
+          path: '/history',
+          builder: (context, state) => _animation(const HistoryPage()),
         ),
         GoRoute(
           path: '/extension_settings',

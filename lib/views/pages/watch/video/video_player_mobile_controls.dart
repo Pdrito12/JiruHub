@@ -7,6 +7,7 @@ import 'package:flutter_i18n/flutter_i18n.dart';
 import 'package:get/get.dart';
 import 'package:media_kit_video/media_kit_video.dart';
 import 'package:jiruhub/controllers/watch/video_controller.dart';
+import 'package:jiruhub/data/services/download_service.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/layout.dart';
 import 'package:jiruhub/utils/router.dart';
@@ -782,6 +783,29 @@ class _Footer extends StatelessWidget {
                 ),
               ),
               const Spacer(),
+              // Descargar el episodio para verlo sin conexión.
+              Obx(() {
+                final task = controller.currentDownload.value;
+                final status = task?.status.value;
+                final done = status == DownloadStatus.done ||
+                    controller.isOfflinePlayback.value;
+                final active = status == DownloadStatus.downloading ||
+                    status == DownloadStatus.queued;
+                return IconButton(
+                  color: done ? JiruColors.yellow : Colors.white,
+                  tooltip: 'downloads.download'.i18n,
+                  onPressed: () {
+                    controller.toggleSideBar(SidebarTab.download);
+                  },
+                  icon: Icon(
+                    done
+                        ? Icons.download_done
+                        : active
+                            ? Icons.downloading
+                            : Icons.download,
+                  ),
+                );
+              }),
               // Archivos del torrent (solo si hay).
               Obx(() {
                 if (controller.torrentMediaFileList.isEmpty) {

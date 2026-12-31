@@ -3,10 +3,13 @@ import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:get/get.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:jiruhub/controllers/watch/video_controller.dart';
+import 'package:jiruhub/data/services/download_service.dart';
 import 'package:jiruhub/utils/color.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/theme.dart';
+import 'package:jiruhub/views/widgets/button.dart';
 import 'package:jiruhub/views/widgets/list_title.dart';
+import 'package:jiruhub/views/widgets/messenger.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 import 'package:jiruhub/views/widgets/watch/playlist.dart';
 
@@ -16,6 +19,7 @@ enum SidebarTab {
   torrentFiles,
   tracks,
   settings,
+  download,
 }
 
 _sidebarTabToString(SidebarTab tab) {
@@ -168,6 +172,9 @@ class _VideoPlayerSidebarState extends State<VideoPlayerSidebar> {
 
     _tabs.addAll(
       {
+        SidebarTab.download: _DownloadTab(
+          controller: _c,
+        ),
         SidebarTab.tracks: _TrackSelector(
           controller: _c,
         ),
@@ -971,6 +978,389 @@ class _TorrentFiles extends StatelessWidget {
             },
           ),
       ],
+    );
+  }
+}
+
+/// Pestaña del reproductor para descargar el episodio actual y verlo sin
+/// conexión. Muestra el progreso, permite cancelar, reintentar o borrar.
+class _DownloadTab extends StatelessWidget {
+  const _DownloadTab({required this.controller});
+  final VideoPlayerController controller;
+
+  String _errorText(String raw) {
+    if (raw.startsWith('downloads.')) return raw.i18n;
+    return raw;
+  }
+
+  String _statusLine(DownloadTask task) {
+    switch (task.status.value) {
+      case DownloadStatus.queued:
+        return 'downloads.queued'.i18n;
+      case DownloadStatus.downloading:
+        final pct = (task.progress.value * 100).clamp(0, 100).toStringAsFixed(0);
+        return '${'downloads.downloading'.i18n} $pct% · '
+            '${DownloadService.formatBytes(task.receivedBytes.value)}';
+      case DownloadStatus.done:
+        return '${'downloads.downloaded'.i18n} · '
+            '${DownloadService.formatBytes(task.meta.sizeBytes)}';
+      case DownloadStatus.failed:
+        return _errorText(task.error.value);
+    }
+  }
+
+  Widget _buildAndroid(BuildContext context) {
+    return Obx(() {
+      final index = controller.index.value;
+      final episodeName = index >= 0 && index < controller.playList.length
+          ? controller.playList[index].name
+          : '';
+      final task = controller.currentDownload.value;
+      final status = task?.status.value;
+      final offline = controller.isOfflinePlayback.value;
+      return ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          Text(
+            episodeName,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 16,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            controller.title,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+          const SizedBox(height: 6),
+          if (offline)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Row(
+                children: [
+                  const Icon(Icons.offline_pin, color: JiruColors.yellow, size: 16),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'downloads.offline-badge'.i18n,
+                      style: const TextStyle(
+                        color: JiruColors.yellow,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 18),
+          if (task == null) ...[
+            Text(
+              'downloads.hint'.i18n,
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 14),
+            FilledButton.icon(
+              onPressed: () {
+                controller.startCurrentDownload();
+              },
+              icon: const Icon(Icons.download_rounded),
+              label: Text('downloads.download'.i18n),
+            ),
+          ] else ...[
+            if (status == DownloadStatus.downloading ||
+                status == DownloadStatus.queued) ...[
+              LinearProgressIndicator(
+                value: status == DownloadStatus.queued
+                    ? null
+                    : task.progress.value,
+                color: JiruColors.yellow,
+                backgroundColor: Colors.white24,
+              ),
+              const SizedBox(height: 10),
+            ],
+            Row(
+              children: [
+                Icon(
+                  status == DownloadStatus.done
+                      ? Icons.download_done_rounded
+                      : status == DownloadStatus.failed
+                          ? Icons.error_outline
+                          : Icons.downloading_rounded,
+                  color: status == DownloadStatus.failed
+                      ? Colors.redAccent
+                      : JiruColors.yellow,
+                  size: 18,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _statusLine(task),
+                    style: TextStyle(
+                      color: status == DownloadStatus.failed
+                          ? Colors.redAccent
+                          : Colors.white,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (status == DownloadStatus.done) ...[
+              FilledButton.icon(
+                onPressed: () {
+                  controller.showSidebar.value = false;
+                  controller.play();
+                },
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: Text('downloads.play'.i18n),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: () => _confirmDelete(context),
+                icon: const Icon(Icons.delete_outline),
+                label: Text('common.delete'.i18n),
+              ),
+            ] else if (status == DownloadStatus.failed) ...[
+              FilledButton.icon(
+                onPressed: controller.retryCurrentDownload,
+                icon: const Icon(Icons.refresh_rounded),
+                label: Text('common.retry'.i18n),
+              ),
+              const SizedBox(height: 8),
+              OutlinedButton.icon(
+                onPressed: controller.deleteCurrentDownload,
+                icon: const Icon(Icons.delete_outline),
+                label: Text('common.delete'.i18n),
+              ),
+            ] else ... [
+              OutlinedButton.icon(
+                onPressed: controller.cancelCurrentDownload,
+                icon: const Icon(Icons.close_rounded),
+                label: Text('downloads.cancel'.i18n),
+              ),
+            ],
+          ],
+        ],
+      );
+    });
+  }
+
+  Widget _buildDesktop(BuildContext context) {
+    return Obx(() {
+      final index = controller.index.value;
+      final episodeName = index >= 0 && index < controller.playList.length
+          ? controller.playList[index].name
+          : '';
+      final task = controller.currentDownload.value;
+      final status = task?.status.value;
+      final offline = controller.isOfflinePlayback.value;
+      return ListView(
+        padding: const EdgeInsets.all(12),
+        children: [
+          Text(
+            episodeName,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 15,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            controller.title,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+          if (offline)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Row(
+                children: [
+                  const Icon(
+                    fluent.FluentIcons.cloud,
+                    color: JiruColors.yellow,
+                    size: 14,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      'downloads.offline-badge'.i18n,
+                      style: const TextStyle(
+                        color: JiruColors.yellow,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          const SizedBox(height: 16),
+          if (task == null) ...[
+            Text(
+              'downloads.hint'.i18n,
+              style: const TextStyle(color: Colors.white70, fontSize: 13),
+            ),
+            const SizedBox(height: 12),
+            fluent.FilledButton(
+              onPressed: () {
+                controller.startCurrentDownload();
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(fluent.FluentIcons.download, size: 16),
+                  const SizedBox(width: 8),
+                  Text('downloads.download'.i18n),
+                ],
+              ),
+            ),
+          ] else ...[
+            if (status == DownloadStatus.downloading ||
+                status == DownloadStatus.queued)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 10),
+                child: fluent.ProgressBar(
+                  value: status == DownloadStatus.queued
+                      ? null
+                      : task.progress.value * 100,
+                ),
+              ),
+            Row(
+              children: [
+                Icon(
+                  status == DownloadStatus.done
+                      ? fluent.FluentIcons.check_mark
+                      : status == DownloadStatus.failed
+                          ? fluent.FluentIcons.error_badge
+                          : fluent.FluentIcons.sync,
+                  color: status == DownloadStatus.failed
+                      ? Colors.redAccent
+                      : JiruColors.yellow,
+                  size: 16,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    _statusLine(task),
+                    style: TextStyle(
+                      color: status == DownloadStatus.failed
+                          ? Colors.redAccent
+                          : Colors.white,
+                      fontSize: 13,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            if (status == DownloadStatus.done) ...[
+              fluent.FilledButton(
+                onPressed: () {
+                  controller.showSidebar.value = false;
+                  controller.play();
+                },
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(fluent.FluentIcons.play, size: 14),
+                    const SizedBox(width: 8),
+                    Text('downloads.play'.i18n),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              fluent.Button(
+                onPressed: () => _confirmDelete(context),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(fluent.FluentIcons.delete, size: 14),
+                    const SizedBox(width: 8),
+                    Text('common.delete'.i18n),
+                  ],
+                ),
+              ),
+            ] else if (status == DownloadStatus.failed) ...[
+              fluent.FilledButton(
+                onPressed: controller.retryCurrentDownload,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(fluent.FluentIcons.refresh, size: 14),
+                    const SizedBox(width: 8),
+                    Text('common.retry'.i18n),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 8),
+              fluent.Button(
+                onPressed: controller.deleteCurrentDownload,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(fluent.FluentIcons.delete, size: 14),
+                    const SizedBox(width: 8),
+                    Text('common.delete'.i18n),
+                  ],
+                ),
+              ),
+            ] else ...[
+              fluent.Button(
+                onPressed: controller.cancelCurrentDownload,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(fluent.FluentIcons.cancel, size: 14),
+                    const SizedBox(width: 8),
+                    Text('downloads.cancel'.i18n),
+                  ],
+                ),
+              ),
+            ],
+          ],
+        ],
+      );
+    });
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final task = controller.currentDownload.value;
+    final episode = task?.meta.episodeTitle ??
+        (controller.index.value >= 0 &&
+                controller.index.value < controller.playList.length
+            ? controller.playList[controller.index.value].name
+            : '');
+    final confirmed = await showPlatformDialog(
+      context: context,
+      title: 'common.delete'.i18n,
+      content: Text(
+        'downloads.delete-confirm'.i18n.replaceAll('{episode}', episode),
+      ),
+      actions: [
+        PlatformButton(
+          child: Text('common.cancel'.i18n),
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(false),
+        ),
+        PlatformButton(
+          child: Text('common.delete'.i18n),
+          onPressed: () =>
+              Navigator.of(context, rootNavigator: true).pop(true),
+        ),
+      ],
+    );
+    if (confirmed == true) {
+      await controller.deleteCurrentDownload();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PlatformBuildWidget(
+      androidBuilder: _buildAndroid,
+      desktopBuilder: _buildDesktop,
     );
   }
 }

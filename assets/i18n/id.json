@@ -189,7 +189,8 @@
         "qualitys": "Kualitas",
         "torrentFiles": "Torrent Files",
         "tracks": "Tracks",
-        "settings": "Pengaturan"
+        "settings": "Pengaturan",
+        "download": "Unduh"
       },
       "subtitle": {
         "title": "Subtitle",
@@ -308,5 +309,30 @@
     "episodes": "Episode",
     "manga-chapter-read": "Bacaan Bab Manga: {bab}",
     "anime-episode-watch": "Episode Anime yang Ditonton: {episodes}"
+  },
+
+  "downloads": {
+    "title": "Unduhan",
+    "tab": "Unduhan",
+    "empty": "Belum ada unduhan.",
+    "download": "Unduh",
+    "queued": "Menunggu...",
+    "downloading": "Mengunduh",
+    "downloaded": "Terunduh",
+    "offline-badge": "Memutar offline",
+    "hint": "Unduh episode ini untuk menontonnya tanpa koneksi internet.",
+    "play": "Putar",
+    "cancel": "Batal",
+    "delete-confirm": "Hapus unduhan \"{episode}\"?",
+    "started": "Unduhan dimulai: {episode}",
+    "completed": "Unduhan selesai: {episode}",
+    "failed": "Unduhan gagal: {error}",
+    "unsupported": "Server video ini tidak dapat diunduh."
+  },
+  "history": {
+    "title": "Riwayat",
+    "empty": "Belum ada yang ditonton.",
+    "delete-all-confirm": "Hapus semua riwayat tontonan?",
+    "progress-manga": "Halaman {page} dari {total}"
   }
 }

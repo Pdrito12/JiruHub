@@ -269,5 +269,30 @@
     "episodes": "Epizody",
     "manga-chapter-read": "Przeczytano rozdziałów: {chapters}",
     "anime-episode-watch": "Obejrzano epizodów: {episodes}"
+  },
+
+  "downloads": {
+    "title": "Pobrane",
+    "tab": "Pobrane",
+    "empty": "Brak pobranych filmów.",
+    "download": "Pobierz",
+    "queued": "Oczekiwanie...",
+    "downloading": "Pobieranie",
+    "downloaded": "Pobrano",
+    "offline-badge": "Odtwarzanie offline",
+    "hint": "Pobierz ten odcinek, aby oglądać go bez internetu.",
+    "play": "Odtwórz",
+    "cancel": "Anuluj",
+    "delete-confirm": "Usunąć pobrany odcinek \"{episode}\"?",
+    "started": "Rozpoczęto pobieranie: {episode}",
+    "completed": "Pobrano: {episode}",
+    "failed": "Błąd pobierania: {error}",
+    "unsupported": "Tego serwera wideo nie można pobrać."
+  },
+  "history": {
+    "title": "Historia",
+    "empty": "Nic jeszcze nie obejrzano.",
+    "delete-all-confirm": "Usunąć całą historię oglądania?",
+    "progress-manga": "Strona {page} z {total}"
   }
 }

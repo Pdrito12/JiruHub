@@ -184,7 +184,8 @@
         "qualitys": "Качества",
         "torrentFiles": "Торрент-файлы",
         "tracks": "Треки",
-        "settings": "Настройки"
+        "settings": "Настройки",
+        "download": "Скачать"
       },
       "subtitle": {
         "title": "Субтитры",
@@ -303,5 +304,30 @@
     "episodes": "Эпизоды",
     "manga-chapter-read": "Прочитано глав манги: {chapters}",
     "anime-episode-watch": "Просмотрено аниме-эпизодов: {episodes}"
+  },
+
+  "downloads": {
+    "title": "Загрузки",
+    "tab": "Загрузки",
+    "empty": "Загрузок пока нет.",
+    "download": "Скачать",
+    "queued": "В очереди...",
+    "downloading": "Загрузка",
+    "downloaded": "Загружено",
+    "offline-badge": "Воспроизведение офлайн",
+    "hint": "Скачайте этот эпизод, чтобы смотреть его без интернета.",
+    "play": "Смотреть",
+    "cancel": "Отмена",
+    "delete-confirm": "Удалить загрузку \"{episode}\"?",
+    "started": "Загрузка началась: {episode}",
+    "completed": "Загрузка завершена: {episode}",
+    "failed": "Ошибка загрузки: {error}",
+    "unsupported": "Этот видеосервер нельзя скачать."
+  },
+  "history": {
+    "title": "История",
+    "empty": "Вы ещё ничего не смотрели.",
+    "delete-all-confirm": "Удалить всю историю просмотров?",
+    "progress-manga": "Страница {page} из {total}"
   }
 }

@@ -215,5 +215,30 @@
     "stop": "Arrêter",
     "upgrade": "Mettre à jour",
     "start": "Démarrer"
+  },
+
+  "downloads": {
+    "title": "Téléchargements",
+    "tab": "Téléchargements",
+    "empty": "Aucun téléchargement pour le moment.",
+    "download": "Télécharger",
+    "queued": "En attente...",
+    "downloading": "Téléchargement",
+    "downloaded": "Téléchargé",
+    "offline-badge": "Lecture hors ligne",
+    "hint": "Téléchargez cet épisode pour le regarder sans connexion Internet.",
+    "play": "Lire",
+    "cancel": "Annuler",
+    "delete-confirm": "Supprimer le téléchargement de « {episode} » ?",
+    "started": "Téléchargement lancé : {episode}",
+    "completed": "Téléchargement terminé : {episode}",
+    "failed": "Échec du téléchargement : {error}",
+    "unsupported": "Ce serveur vidéo ne peut pas être téléchargé."
+  },
+  "history": {
+    "title": "Historique",
+    "empty": "Rien de visionné pour l'instant.",
+    "delete-all-confirm": "Supprimer tout l'historique de visionnage ?",
+    "progress-manga": "Page {page} sur {total}"
   }
 }

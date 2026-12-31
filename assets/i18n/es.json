@@ -186,7 +186,8 @@
         "qualitys": "Calidades",
         "torrentFiles": "Archivos torrent",
         "tracks": "Pistas",
-        "settings": "Ajustes"
+        "settings": "Ajustes",
+        "download": "Descargar"
       },
       "subtitle": {
         "title": "Subtítulos",
@@ -305,5 +306,29 @@
     "episodes": "Episodios",
     "manga-chapter-read": "Leído capítulo de manga: {chapters}",
     "anime-episode-watch": "Visto episodio de anime: {episodes}"
+  },
+  "downloads": {
+    "title": "Descargas",
+    "tab": "Descargas",
+    "empty": "Aún no hay descargas.",
+    "download": "Descargar",
+    "queued": "En cola...",
+    "downloading": "Descargando",
+    "downloaded": "Descargada",
+    "offline-badge": "Reproduciendo sin conexión",
+    "hint": "Descarga este episodio para verlo sin conexión a internet.",
+    "play": "Reproducir",
+    "cancel": "Cancelar",
+    "delete-confirm": "¿Borrar la descarga de \"{episode}\"?",
+    "started": "Descarga iniciada: {episode}",
+    "completed": "Descarga completada: {episode}",
+    "failed": "Error al descargar: {error}",
+    "unsupported": "Este servidor de video no se puede descargar."
+  },
+  "history": {
+    "title": "Historial",
+    "empty": "Todavía no has visto nada.",
+    "delete-all-confirm": "¿Borrar todo el historial?",
+    "progress-manga": "Página {page} de {total}"
   }
 }

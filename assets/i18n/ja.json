@@ -194,5 +194,30 @@
     "stop": "停止",
     "upgrade": "アップグレード",
     "start": "開始"
+  },
+
+  "downloads": {
+    "title": "ダウンロード",
+    "tab": "ダウンロード",
+    "empty": "ダウンロードはまだありません。",
+    "download": "ダウンロード",
+    "queued": "待機中...",
+    "downloading": "ダウンロード中",
+    "downloaded": "ダウンロード済み",
+    "offline-badge": "オフライン再生",
+    "hint": "このエピソードをダウンロードすると、インターネットなしで視聴できます。",
+    "play": "再生",
+    "cancel": "キャンセル",
+    "delete-confirm": "「{episode}」のダウンロードを削除しますか？",
+    "started": "ダウンロード開始：{episode}",
+    "completed": "ダウンロード完了：{episode}",
+    "failed": "ダウンロード失敗：{error}",
+    "unsupported": "この動画サーバーはダウンロードできません。"
+  },
+  "history": {
+    "title": "履歴",
+    "empty": "まだ何も視聴していません。",
+    "delete-all-confirm": "視聴履歴をすべて削除しますか？",
+    "progress-manga": "{total} ページ中 {page} ページ"
   }
 }

@@ -4,6 +4,7 @@ import 'package:jiruhub/models/extension.dart';
 import 'package:jiruhub/controllers/home_controller.dart';
 import 'package:jiruhub/views/widgets/home/home_favorites.dart';
 import 'package:jiruhub/views/widgets/home/home_recent.dart';
+import 'package:jiruhub/views/pages/history_page.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/views/widgets/platform_widget.dart';
 
@@ -86,6 +87,13 @@ class _HomePageState extends State<HomePage> {
     return Scaffold(
       appBar: AppBar(
         title: Text("common.home".i18n),
+        actions: [
+          IconButton(
+            tooltip: 'history.title'.i18n,
+            icon: const Icon(Icons.history_rounded),
+            onPressed: () => Get.to(() => const HistoryPage()),
+          ),
+        ],
       ),
       body: _buildContent(),
     );

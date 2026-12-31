@@ -9,6 +9,8 @@ import 'package:jiruhub/controllers/watch/video_controller.dart';
 import 'package:jiruhub/utils/i18n.dart';
 import 'package:jiruhub/utils/router.dart';
 import 'package:jiruhub/utils/theme.dart';
+import 'package:jiruhub/data/services/download_service.dart';
+import 'package:jiruhub/views/pages/watch/video/video_player_sidebar.dart';
 import 'package:jiruhub/views/widgets/cache_network_image.dart';
 import 'package:jiruhub/views/widgets/watch/playlist.dart';
 import 'package:window_manager/window_manager.dart';
@@ -603,6 +605,34 @@ class _Footer extends StatelessWidget {
                           // 剧集
                           _Episode(controller: controller),
 
+                          const SizedBox(width: 10),
+                          // Descargar para ver sin conexión
+                          Obx(() {
+                            final task = controller.currentDownload.value;
+                            final status = task?.status.value;
+                            final done = status == DownloadStatus.done ||
+                                controller.isOfflinePlayback.value;
+                            final active =
+                                status == DownloadStatus.downloading ||
+                                    status == DownloadStatus.queued;
+                            return Tooltip(
+                              message: 'downloads.download'.i18n,
+                              child: IconButton(
+                                onPressed: () {
+                                  controller
+                                      .toggleSideBar(SidebarTab.download);
+                                },
+                                icon: Icon(
+                                  done
+                                      ? FluentIcons.download
+                                      : active
+                                          ? FluentIcons.sync
+                                          : FluentIcons.cloud_download,
+                                  color: done ? JiruColors.yellow : null,
+                                ),
+                              ),
+                            );
+                          }),
                           const SizedBox(width: 10),
                           Obx(
                             () => IconButton(

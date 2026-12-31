@@ -39,14 +39,19 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
   final contextAttachKey = GlobalKey();
   // 主要颜色
   Color? primaryColor;
-  late bool noCover = widget.history.cover == null;
-  late final provider = ExtendedNetworkImageProvider(
-    widget.history.cover!,
-    cache: true,
-  );
+  late bool noCover =
+      widget.history.cover == null || widget.history.cover!.isEmpty;
+  ExtendedNetworkImageProvider? provider;
 
   @override
   void initState() {
+    if (widget.history.cover != null &&
+        widget.history.cover!.startsWith('http')) {
+      provider = ExtendedNetworkImageProvider(
+        widget.history.cover!,
+        cache: true,
+      );
+    }
     _getUpdate();
 
     if (widget.history.type != ExtensionType.bangumi) {
@@ -54,6 +59,51 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
     }
 
     super.initState();
+  }
+
+  /// Portada para la tarjeta de anime: puede ser una captura local, una
+  /// portada remota (cuando no hubo captura) o no existir.
+  Widget _videoCover() {
+    final cover = widget.history.cover;
+    final fallback = Container(
+      color: ColorUtils.getColorByText(widget.history.title),
+    );
+    if (cover == null || cover.isEmpty) return fallback;
+    if (cover.startsWith('http')) {
+      if (provider != null) {
+        return Image(
+          image: provider!,
+          fit: BoxFit.cover,
+          width: double.infinity,
+          height: double.infinity,
+          errorBuilder: (_, __, ___) => fallback,
+        );
+      }
+      return Image.network(
+        cover,
+        fit: BoxFit.cover,
+        width: double.infinity,
+        height: double.infinity,
+        errorBuilder: (_, __, ___) => fallback,
+      );
+    }
+    final file = File(cover);
+    if (!file.existsSync()) return fallback;
+    return Image.file(
+      file,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      height: double.infinity,
+      errorBuilder: (_, __, ___) => fallback,
+    );
+  }
+
+  double? get _videoProgress {
+    if (widget.history.type != ExtensionType.bangumi) return null;
+    final pos = int.tryParse(widget.history.progress) ?? 0;
+    final total = int.tryParse(widget.history.totalProgress) ?? 0;
+    if (total <= 0) return null;
+    return (pos / total).clamp(0.0, 1.0).toDouble();
   }
 
   _getUpdate() async {
@@ -68,15 +118,19 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
   }
 
   _genColor() async {
-    if (widget.history.type == ExtensionType.bangumi || noCover) {
+    if (widget.history.type == ExtensionType.bangumi ||
+        noCover ||
+        provider == null) {
       return;
     }
-    final paletteGenerator = await PaletteGenerator.fromImageProvider(
-      provider,
-      maximumColorCount: 2,
-    );
+    try {
+      final paletteGenerator = await PaletteGenerator.fromImageProvider(
+        provider!,
+        maximumColorCount: 2,
+      );
 
-    primaryColor = paletteGenerator.colors.firstOrNull;
+      primaryColor = paletteGenerator.colors.firstOrNull;
+    } catch (_) {}
 
     if (mounted) {
       setState(() {});
@@ -109,12 +163,19 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          Image.file(
-            File(widget.history.cover!),
-            fit: BoxFit.cover,
-            width: double.infinity,
-            height: double.infinity,
-          ),
+          Positioned.fill(child: _videoCover()),
+          if (_videoProgress != null)
+            Positioned(
+              left: 0,
+              right: 0,
+              bottom: 0,
+              child: LinearProgressIndicator(
+                value: _videoProgress,
+                minHeight: 3,
+                backgroundColor: Colors.white24,
+                color: JiruColors.yellow,
+              ),
+            ),
           Positioned(
             bottom: 0,
             child: Container(
@@ -184,11 +245,13 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
       width: 350,
       decoration: BoxDecoration(
         borderRadius: const BorderRadius.all(Radius.circular(10)),
-        color: noCover ? ColorUtils.getColorByText(widget.history.title) : null,
-        image: noCover
+        color: (noCover || provider == null)
+            ? ColorUtils.getColorByText(widget.history.title)
+            : null,
+        image: (noCover || provider == null)
             ? null
             : DecorationImage(
-                image: provider,
+                image: provider!,
                 fit: BoxFit.cover,
                 colorFilter: primaryColor != null
                     ? ColorFilter.mode(
@@ -224,12 +287,20 @@ class _HomeRecentCardState extends State<HomeRecentCard> {
                   borderRadius: BorderRadius.all(Radius.circular(5)),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: CacheNetWorkImagePic(
-                  widget.history.cover!,
-                  width: 130,
-                  height: double.infinity,
-                  fit: BoxFit.cover,
-                ),
+                child: widget.history.cover!.startsWith('http')
+                    ? CacheNetWorkImagePic(
+                        widget.history.cover!,
+                        width: 130,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                      )
+                    : Image.file(
+                        File(widget.history.cover!),
+                        width: 130,
+                        height: double.infinity,
+                        fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => const SizedBox.shrink(),
+                      ),
               ),
             Expanded(
               child: Padding(
