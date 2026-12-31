@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
+import 'dart:ffi' hide Size;
 import 'dart:io';
 import 'package:desktop_multi_window/desktop_multi_window.dart';
+import 'package:ffi/ffi.dart';
 import 'package:fluent_ui/fluent_ui.dart' as fluent;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -26,6 +28,11 @@ import 'package:jiruhub/views/widgets/splash_screen.dart';
 import 'package:screen_retriever/screen_retriever.dart';
 import 'package:window_manager/window_manager.dart';
 import 'package:package_info_plus/package_info_plus.dart';
+import 'package:path/path.dart' as p;
+
+/// Se mantiene abierto mientras viva la app: bloquea el arranque de una segunda
+/// instancia (que si no se queda esperando el lock de Isar sin mostrar nada).
+RandomAccessFile? _instanceLockFile;
 
 void main(List<String> args) async {
   if (args.contains('-version') || args.contains('--version')) {
@@ -64,6 +71,12 @@ void main(List<String> args) async {
     // frame de Flutter) y los datos locales que necesita para su tamaño.
     if (isDesktop) {
       await JiruHubDirectory.ensureInitialized();
+      // Si JiruHub ya está abierto, se enfoca esa ventana y se sale; así nunca
+      // se queda una segunda instancia oculta esperando el lock de Isar.
+      if (!_acquireSingleInstanceLock()) {
+        await _focusExistingWindow();
+        exit(0);
+      }
       await JiruHubStorage.ensureInitialized();
       MiruLog.ensureInitialized();
       await ApplicationUtils.ensureInitialized();
@@ -152,6 +165,100 @@ void main(List<String> args) async {
   }, (error, stack) {
     logger.severe("", error, stack);
   });
+}
+
+/// Toma un bloqueo exclusivo no bloqueante en la carpeta de datos de JiruHub.
+/// Devuelve false si otra instancia ya lo tiene.
+bool _acquireSingleInstanceLock() {
+  if (_instanceLockFile != null) return true;
+  try {
+    final lockPath = p.join(JiruHubDirectory.getDirectory, 'jiruhub.lock');
+    final raf = File(lockPath).openSync(mode: FileMode.append);
+    try {
+      raf.lockSync(FileLock.exclusive);
+    } catch (_) {
+      raf.closeSync();
+      return false;
+    }
+    _instanceLockFile = raf;
+    return true;
+  } catch (_) {
+    // Si el sistema de archivos no permite el bloqueo, es preferible abrir la
+    // app antes que impedir el arranque.
+    return true;
+  }
+}
+
+/// Intenta traer al frente la ventana de la instancia que ya está abierta.
+Future<void> _focusExistingWindow() async {
+  if (Platform.isWindows) {
+    try {
+      final user32 = DynamicLibrary.open('user32.dll');
+      final findWindow = user32.lookupFunction<
+          Pointer<Void> Function(Pointer<Utf16>, Pointer<Utf16>),
+          Pointer<Void> Function(Pointer<Utf16>, Pointer<Utf16>)>('FindWindowW');
+      final showWindow = user32.lookupFunction<
+          Int32 Function(Pointer<Void>, Int32),
+          int Function(Pointer<Void>, int)>('ShowWindow');
+      final setForegroundWindow = user32.lookupFunction<
+          Int32 Function(Pointer<Void>),
+          int Function(Pointer<Void>)>('SetForegroundWindow');
+      final bringWindowToTop = user32.lookupFunction<
+          Int32 Function(Pointer<Void>),
+          int Function(Pointer<Void>)>('BringWindowToTop');
+      final getForegroundWindow = user32.lookupFunction<
+          Pointer<Void> Function(),
+          Pointer<Void> Function()>('GetForegroundWindow');
+      final getWindowThreadProcessId = user32.lookupFunction<
+          Uint32 Function(Pointer<Void>, Pointer<Void>),
+          int Function(Pointer<Void>, Pointer<Void>)>('GetWindowThreadProcessId');
+      final attachThreadInput = user32.lookupFunction<
+          Int32 Function(Uint32, Uint32, Int32),
+          int Function(int, int, int)>('AttachThreadInput');
+      final switchToThisWindow = user32.lookupFunction<
+          Void Function(Pointer<Void>, Int32),
+          void Function(Pointer<Void>, int)>('SwitchToThisWindow');
+      final getCurrentThreadId = DynamicLibrary.open('kernel32.dll')
+          .lookupFunction<Uint32 Function(), int Function()>(
+              'GetCurrentThreadId');
+      final className = 'FLUTTER_RUNNER_WIN32_WINDOW'.toNativeUtf16();
+      final windowTitle = 'jiruhub'.toNativeUtf16();
+      try {
+        final hwnd = findWindow(className, windowTitle);
+        if (hwnd != nullptr) {
+          // Windows solo deja robar el foco al proceso en primer plano; al
+          // enlazar la entrada de este hilo con la del hilo en primer plano,
+          // SetForegroundWindow funciona aunque esta instancia arranque en
+          // segundo plano.
+          final foreground = getForegroundWindow();
+          final foregroundThread = foreground != nullptr
+              ? getWindowThreadProcessId(foreground, nullptr)
+              : 0;
+          final currentThread = getCurrentThreadId();
+          var attached = false;
+          if (foregroundThread != 0 && foregroundThread != currentThread) {
+            attached =
+                attachThreadInput(currentThread, foregroundThread, 1) != 0;
+          }
+          showWindow(hwnd, 9); // SW_RESTORE: la muestra y la restaura.
+          bringWindowToTop(hwnd);
+          setForegroundWindow(hwnd);
+          // Refuerzo extra: es el mismo cambio de foco que hace Alt+Tab.
+          switchToThisWindow(hwnd, 1);
+          if (attached) {
+            attachThreadInput(currentThread, foregroundThread, 0);
+          }
+        }
+      } finally {
+        malloc.free(className);
+        malloc.free(windowTitle);
+      }
+    } catch (_) {}
+  } else if (Platform.isLinux) {
+    try {
+      await Process.run('wmctrl', ['-a', 'jiruhub']);
+    } catch (_) {}
+  }
 }
 
 /// Muestra/enfoca la ventana de escritorio cuando ya hay contenido que pintar.

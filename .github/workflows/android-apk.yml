@@ -295,9 +295,10 @@ jobs:
             - **Android**: `JiruHub-arm64-v8a.apk` (mayoría de teléfonos), `JiruHub-armeabi-v7a.apk` (32 bits) y `JiruHub-x86_64.apk` (emuladores).
             - **Windows**: `JiruHub-windows-x64.zip` (descomprime y ejecuta `jiruhub.exe`).
             - **Linux**: `JiruHub-linux-x64.tar.gz` (requiere gtk3 y mpv).
-            - Inicio más fluido en Android: los puntos de carga aparecen desde el primer momento y se evita la pantalla negra.
-            - Las extensiones se actualizan desde **Extensiones → Repositorio**.
+            - El video de intro se reproduce al abrir la app en Android, Windows y Linux.
+            - En Android y en PC (Windows/Linux), las versiones nuevas se descargan, instalan y reinician solas al abrir la app.
             - En Android, las próximas versiones se instalan encima con la misma firma.
+            - Las extensiones se actualizan desde **Extensiones → Repositorio**.
           files: dist/*
           allowUpdates: true
         env:
