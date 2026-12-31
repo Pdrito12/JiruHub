@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         Anime Premium
-// @version      v0.3.1
+// @version      v0.3.2
 // @author       YeaniFlix
 // @lang         es
 // @license      MIT
@@ -26,12 +26,14 @@
 // Voe queda excluido: nunca se lista en X-Servers ni se intenta resolver.
 //
 // Prioridad de servidores:
-//   1. Byse
-//   2. HLS (Zilla)
-//   3. UPNShare (TurboEmbed)
-//   4. MP4Upload
-//   5. StreamWish / vsembed
+//   1. UPNShare (TurboEmbed): H.264 8-bit (compatible con todos los equipos)
+//   2. StreamWish / vsembed: H.264
+//   3. HLS (Zilla): suele ser AV1 10-bit (solo audio en equipos sin AV1)
+//   4. MP4Upload: suele ser AV1 10-bit
+//   5. Byse (lento: atestacion + PoW)
 //   6. Otros
+// Zilla y MP4Upload se dejan como respaldo para no depender de AV1 10-bit,
+// que en varios Android/PC reproduce el audio pero deja la imagen en negro.
 
 const SITE = "https://animeav1.com";
 const SITE_URL = "https://animeav1.com/";
@@ -1031,14 +1033,16 @@ export default class extends Extension {
   priorityOf(name, url) {
     const n = String(name || "").toLowerCase();
     const u = String(url || "").toLowerCase();
-    // Probar primero los hosts que suelen requerir menos pasos HTTP. Byse se
+    // Priorizar los servidores que entregan H.264 8-bit (UPNShare/TurboEmbed y
+    // StreamWish). Zilla y MP4Upload suelen servir AV1 10-bit: en varios
+    // Android y PC el audio se oye pero la imagen queda en negro. Byse se
     // conserva como alternativa: su challenge, firma y PoW pueden tardar más.
-    if (n.indexOf("byse") !== -1 || BYSE_RE.test(u)) return 4;
-    if (n.indexOf("hls") !== -1 || /zilla-networks\.com/.test(u)) return 0;
-    if (n.indexOf("mp4upload") !== -1 || /mp4upload\.com/.test(u)) return 1;
+    if (n.indexOf("upnshare") !== -1 || /uns\.bio|turboembed\.com|turbovio\.com/.test(u)) return 0;
     if (n.indexOf("streamwish") !== -1 || n.indexOf("vsembed") !== -1 ||
-        /streamwish|hgcloud|hglink|streamhg|awish|vsembed|playnixes|hglamioz|medixiru|hanerix|audinifer|vibuxer|hgplaycdn|niramirus/.test(u)) return 2;
-    if (n.indexOf("upnshare") !== -1 || /uns\.bio|turboembed\.com|turbovio\.com/.test(u)) return 3;
+        /streamwish|hgcloud|hglink|streamhg|awish|vsembed|playnixes|hglamioz|medixiru|hanerix|audinifer|vibuxer|hgplaycdn|niramirus/.test(u)) return 1;
+    if (n.indexOf("byse") !== -1 || BYSE_RE.test(u)) return 4;
+    if (n.indexOf("hls") !== -1 || /zilla-networks\.com/.test(u)) return 2;
+    if (n.indexOf("mp4upload") !== -1 || /mp4upload\.com/.test(u)) return 3;
     return 5;
   }
 
