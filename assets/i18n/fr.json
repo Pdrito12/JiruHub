@@ -167,11 +167,11 @@
   },
   "upgrade": {
     "check-update": "Vérifier les mises à jour",
-    "new-version": "nueva version 0.1.3 beta",
+    "new-version": "Nouvelle version : {version}",
     "download": "Aller à Mise à jour",
     "install": "Update and install",
     "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
-    "no-update": "Déjà à jour",
+    "no-update": "Vous avez déjà la dernière version (v{version})",
     "not-now": "Pas maintenant",
     "error": "La vérification des mises à jour a échoué, une erreur de réseau s'est produite"
   },

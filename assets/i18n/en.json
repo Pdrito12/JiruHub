@@ -248,11 +248,11 @@
   },
   "upgrade": {
     "check-update": "Check for Updates",
-    "new-version": "nueva version 0.1.3 beta",
+    "new-version": "New version: {version}",
     "download": "Go to Update",
     "install": "Update and install",
     "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
-    "no-update": "Already up to date",
+    "no-update": "You already have the latest version (v{version})",
     "not-now": "Not now",
     "error": "Failed to check for updates, network error occurred"
   },

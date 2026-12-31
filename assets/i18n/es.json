@@ -228,11 +228,11 @@
   },
   "upgrade": {
     "check-update": "Buscar actualizaciones",
-    "new-version": "nueva version 0.1.3 beta",
+    "new-version": "Nueva versión: {version}",
     "download": "Ir a actualizar",
     "install": "Actualizar e instalar",
     "allow-install": "Permite a JiruHub instalar aplicaciones en Ajustes; al volver, Android abrirá el instalador.",
-    "no-update": "Ya actualizado",
+    "no-update": "Ya tienes la última versión (v{version})",
     "not-now": "Ahora no",
     "error": "No se pudo verificar si hay actualizaciones, se produjo un error de red"
   },

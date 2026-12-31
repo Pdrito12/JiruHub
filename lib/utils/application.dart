@@ -164,7 +164,11 @@ class ApplicationUtils {
           showPlatformSnackbar(
             context: context,
             title: 'upgrade.check-update'.i18n,
-            content: 'upgrade.no-update'.i18n,
+            content: FlutterI18n.translate(
+              context,
+              'upgrade.no-update',
+              translationParams: {'version': packageInfo.version},
+            ),
           );
         }
         return;
@@ -187,7 +191,17 @@ class ApplicationUtils {
           body: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
+                Text(
+                  FlutterI18n.translate(
+                    context,
+                    'settings.upgrade-subtitle',
+                    translationParams: {'version': packageInfo.version},
+                  ),
+                  style: Theme.of(context).textTheme.labelLarge,
+                ),
+                const SizedBox(height: 12),
                 Expanded(
                   child: Markdown(data: release['body']?.toString() ?? ''),
                 ),
@@ -263,7 +277,11 @@ class ApplicationUtils {
           showPlatformSnackbar(
             context: context,
             title: 'upgrade.check-update'.i18n,
-            content: 'upgrade.no-update'.i18n,
+            content: FlutterI18n.translate(
+              context,
+              'upgrade.no-update',
+              translationParams: {'version': packageInfo.version},
+            ),
           );
         }
         return;
@@ -290,7 +308,7 @@ class ApplicationUtils {
     _updateInProgress = true;
 
     final progress = ValueNotifier<_UpdateProgress>(
-      _UpdateProgress('Descargando actualización v$version...', 0),
+      _UpdateProgress('Descargando v$version...', 0),
     );
     var dialogOpen = true;
 
@@ -302,7 +320,11 @@ class ApplicationUtils {
       }
     }
 
-    final dialog = _UpdateProgressDialog(state: progress);
+    final dialog = _UpdateProgressDialog(
+      state: progress,
+      currentVersion: packageInfo.version,
+      targetVersion: version,
+    );
     if (kMobileUi) {
       showDialog<void>(
         context: context,
@@ -331,8 +353,7 @@ class ApplicationUtils {
       final tempRoot = Directory.systemTemp.createTempSync('jiruhub_update_');
       final downloadPath = p.join(tempRoot.path, assetName);
 
-      progress.value =
-          _UpdateProgress('Descargando actualización v$version...', 0);
+      progress.value = _UpdateProgress('Descargando v$version...', 0);
       await dio.download(
         url,
         downloadPath,
@@ -347,7 +368,7 @@ class ApplicationUtils {
               ? (received / full).clamp(0.0, 1.0).toDouble()
               : null;
           progress.value = _UpdateProgress(
-            'Descargando actualización v$version...',
+            'Descargando v$version...',
             fraction,
           );
         },
@@ -364,7 +385,7 @@ class ApplicationUtils {
             '(${downloaded.lengthSync()} de $expectedSize bytes)';
       }
 
-      progress.value = const _UpdateProgress('Preparando la actualización...');
+      progress.value = const _UpdateProgress('Preparando la instalación...');
       final currentExe = Platform.resolvedExecutable;
       final exeName = p.basename(currentExe);
       final installDir = Directory(p.dirname(currentExe));
@@ -412,7 +433,7 @@ class ApplicationUtils {
       }
 
       progress.value =
-          const _UpdateProgress('Instalando la actualización y reiniciando...');
+          _UpdateProgress('Instalando v$version y reiniciando...');
 
       if (Platform.isWindows) {
         final updaterDir = Directory.systemTemp.createTempSync('jiruhub_updater_');
@@ -623,9 +644,15 @@ class _UpdateProgress {
 }
 
 class _UpdateProgressDialog extends StatelessWidget {
-  const _UpdateProgressDialog({required this.state});
+  const _UpdateProgressDialog({
+    required this.state,
+    required this.currentVersion,
+    required this.targetVersion,
+  });
 
   final ValueNotifier<_UpdateProgress> state;
+  final String currentVersion;
+  final String targetVersion;
 
   @override
   Widget build(BuildContext context) {
@@ -637,8 +664,15 @@ class _UpdateProgressDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(value.message),
+            Text('Versión actual: v$currentVersion'),
+            const SizedBox(height: 4),
+            Text(
+              'Nueva versión: v$targetVersion',
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
             const SizedBox(height: 14),
+            Text(value.message),
+            const SizedBox(height: 10),
             LinearProgressIndicator(value: fraction),
             if (fraction != null) ...[
               const SizedBox(height: 8),
@@ -651,14 +685,14 @@ class _UpdateProgressDialog extends StatelessWidget {
         );
         if (kMobileUi) {
           return AlertDialog(
-            title: const Text('JiruHub'),
+            title: const Text('Actualización de JiruHub'),
             content: content,
             actions: const [],
           );
         }
         return fluent.ContentDialog(
           constraints: const BoxConstraints(maxWidth: 420),
-          title: const Text('JiruHub'),
+          title: const Text('Actualización de JiruHub'),
           content: content,
           actions: const [],
         );

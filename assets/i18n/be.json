@@ -143,11 +143,11 @@
   },
   "upgrade": {
     "check-update": "Праверыць наяўнасць абнаўленняў",
-    "new-version": "nueva version 0.1.3 beta",
+    "new-version": "Новая версія: {version}",
     "download": "Спампаваць абнаўленне",
     "install": "Update and install",
     "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
-    "no-update": "Выкарыстоўваецца апошняя версія",
+    "no-update": "Ужо выкарыстоўваецца апошняя версія (v{version})",
     "not-now": "Не цяпер",
     "error": "Не ўдалося праверыць наяўнасць абнаўленняў, адбылася сеткавая памылка"
   },

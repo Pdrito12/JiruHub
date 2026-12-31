@@ -231,11 +231,11 @@
   },
   "upgrade": {
     "check-update": "Periksa pembaruan",
-    "new-version": "nueva version 0.1.3 beta",
+    "new-version": "Versi baru: {version}",
     "download": "Buka Pembaruan",
     "install": "Update and install",
     "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
-    "no-update": "Tidak ada pembaruan yang tersedia",
+    "no-update": "Anda sudah menggunakan versi terbaru (v{version})",
     "not-now": "Tidak sekarang",
     "error": "Gagal memeriksa pembaruan, terjadi kesalahan jaringan"
   },

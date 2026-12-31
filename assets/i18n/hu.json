@@ -248,11 +248,11 @@
     },
     "upgrade": {
         "check-update": "Frissítések Keresése",
-        "new-version": "nueva version 0.1.3 beta",
+        "new-version": "Új verzió: {version}",
         "download": "Frissítés",
         "install": "Update and install",
         "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
-        "no-update": "Naprakész verzió",
+        "no-update": "Már a legújabb verziót használod (v{version})",
         "not-now": "Nem most",
         "error": "Nem sikerült a frissítések keresése, hálózati hiba történt"
     },

@@ -128,11 +128,11 @@
   },
   "upgrade": {
     "check-update": "अपडेट देखें",
-    "new-version": "nueva version 0.1.3 beta",
+    "new-version": "नया संस्करण: {version}",
     "download": "अपडेट पर जाएं",
     "install": "Update and install",
     "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
-    "no-update": "पहले से ही नवीनतम संस्करण है",
+    "no-update": "आपके पास पहले से ही नवीनतम संस्करण है (v{version})",
     "not-now": "अभी नहीं",
     "error": "अपडेट की जाँच में विफलता, नेटवर्क त्रुटि हुई"
   },

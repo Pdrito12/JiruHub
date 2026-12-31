@@ -146,11 +146,11 @@
   },
   "upgrade": {
     "check-update": "こうしんかくにん",
-    "new-version": "nueva version 0.1.3 beta",
+    "new-version": "新バージョン: {version}",
     "download": "こうしんんかいうぅいちゃー",
     "install": "Update and install",
     "allow-install": "Allow JiruHub to install apps in Settings; Android will open the installer when you return.",
-    "no-update": "しでぃにさいしんバージョンやいびーん",
+    "no-update": "しでぃにさいしんバージョンやいびーん (v{version})",
     "not-now": "なまーさん",
     "error": "こうしんぬかくにんんかいしっぺーさびたん。ネットワークエラーぬはっせいさびたん"
   },
