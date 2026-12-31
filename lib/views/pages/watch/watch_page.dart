@@ -16,6 +16,8 @@ class WatchPage extends StatelessWidget {
     required this.detailUrl,
     required this.anilistID,
     this.cover,
+    this.historyEpisodeIndex,
+    this.historyEpisodeTitle,
   });
   final List<ExtensionEpisode> playList;
   final int playerIndex;
@@ -25,6 +27,8 @@ class WatchPage extends StatelessWidget {
   final int episodeGroupId;
   final String? cover;
   final String anilistID;
+  final int? historyEpisodeIndex;
+  final String? historyEpisodeTitle;
 
   @override
   Widget build(BuildContext context) {
@@ -41,6 +45,8 @@ class WatchPage extends StatelessWidget {
           detailUrl: detailUrl,
           anilistID: anilistID,
           cover: cover,
+          historyEpisodeIndex: historyEpisodeIndex,
+          historyEpisodeTitle: historyEpisodeTitle,
         );
       case ExtensionType.manga:
         return ComicReader(
@@ -52,6 +58,7 @@ class WatchPage extends StatelessWidget {
           runtime: runtime,
           cover: cover,
           anilistID: anilistID,
+          historyEpisodeIndex: historyEpisodeIndex,
         );
       default:
         return NovelReader(

@@ -67,6 +67,52 @@ class _ComicReaderContentState extends State<ComicReaderContent> {
     );
   }
 
+  /// Las páginas descargadas se guardan como archivos locales (`file://`).
+  bool _isLocalImage(String url) => url.startsWith('file:');
+
+  String _localPath(String url) {
+    try {
+      return Uri.parse(url).toFilePath();
+    } catch (_) {
+      return url.replaceFirst('file://', '');
+    }
+  }
+
+  Widget _buildPageImage(
+    BuildContext context,
+    String url, {
+    BoxFit fit = BoxFit.cover,
+    ExtendedImageMode mode = ExtendedImageMode.none,
+    Key? key,
+  }) {
+    if (_isLocalImage(url)) {
+      return ExtendedImage.file(
+        File(_localPath(url)),
+        key: key,
+        fit: fit,
+        mode: mode,
+        loadStateChanged: (state) {
+          switch (state.extendedImageLoadState) {
+            case LoadState.loading:
+              return _buildPlaceholder(context);
+            case LoadState.completed:
+              return state.completedWidget;
+            case LoadState.failed:
+              return const Center(child: Icon(fluent.FluentIcons.error));
+          }
+        },
+      );
+    }
+    return CacheNetWorkImagePic(
+      url,
+      key: key,
+      fit: fit,
+      mode: mode,
+      placeholder: _buildPlaceholder(context),
+      headers: _c.watchData.value?.headers,
+    );
+  }
+
   _buildContent() {
     late Color backgroundColor;
     if (Platform.isAndroid) {
@@ -144,11 +190,10 @@ class _ComicReaderContentState extends State<ComicReaderContent> {
                         scrollOffsetController: _c.scrollOffsetController,
                         itemBuilder: (context, index) {
                           final url = images[index];
-                          return CacheNetWorkImagePic(
+                          return _buildPageImage(
+                            context,
                             url,
                             fit: BoxFit.fitWidth,
-                            placeholder: _buildPlaceholder(context),
-                            headers: _c.watchData.value?.headers,
                           );
                         },
                         itemCount: images.length,
@@ -173,13 +218,12 @@ class _ComicReaderContentState extends State<ComicReaderContent> {
                     padding: EdgeInsets.symmetric(
                       horizontal: viewPadding,
                     ),
-                    child: CacheNetWorkImagePic(
+                    child: _buildPageImage(
+                      context,
                       url,
                       mode: ExtendedImageMode.gesture,
                       key: ValueKey(url),
                       fit: BoxFit.contain,
-                      placeholder: _buildPlaceholder(context),
-                      headers: _c.watchData.value?.headers,
                     ),
                   );
                 },

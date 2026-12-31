@@ -7,6 +7,7 @@ import 'package:jiruhub/data/providers/anilist_provider.dart';
 import 'package:jiruhub/models/index.dart';
 import 'package:jiruhub/controllers/watch/reader_controller.dart';
 import 'package:jiruhub/data/services/database_service.dart';
+import 'package:jiruhub/data/services/download_service.dart';
 import 'package:jiruhub/data/services/watched_service.dart';
 import 'package:scrollable_positioned_list/scrollable_positioned_list.dart';
 import 'package:extended_image/extended_image.dart';
@@ -22,6 +23,7 @@ class ComicController extends ReaderController<ExtensionMangaWatch> {
     required super.runtime,
     required super.cover,
     required super.anilistID,
+    super.historyEpisodeIndex,
   });
   Map<String, MangaReadMode> readmode = {
     'standard': MangaReadMode.standard,
@@ -108,6 +110,27 @@ class ComicController extends ReaderController<ExtensionMangaWatch> {
       _checkWatched();
     });
     super.onInit();
+  }
+
+  /// Si el capítulo está descargado, leerlo desde las imágenes locales sin
+  /// tocar la red (funciona sin conexión).
+  @override
+  getContent() async {
+    final offline = DownloadService.to.completedFor(
+      super.runtime.extension.package,
+      super.detailUrl,
+      super.episodeGroupId,
+      super.playList[super.index.value].url,
+    );
+    if (offline != null && offline.kind == DownloadKind.manga) {
+      final urls = DownloadService.to.localImageUris(offline);
+      if (urls.isNotEmpty) {
+        error.value = '';
+        watchData.value = ExtensionMangaWatch(urls: urls);
+        return;
+      }
+    }
+    return super.getContent();
   }
 
   /// Marca el capítulo actual como terminado cuando se alcanza su última

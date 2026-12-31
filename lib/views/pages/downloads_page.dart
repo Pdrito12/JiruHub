@@ -74,6 +74,8 @@ class DownloadsPage extends StatelessWidget {
               episodeGroupId: meta.episodeGroupId,
               detailUrl: meta.detailUrl,
               anilistID: '',
+              historyEpisodeIndex: meta.episodeIndex,
+              historyEpisodeTitle: meta.episodeTitle,
             ),
           );
         },
@@ -394,8 +396,10 @@ class _DownloadCover extends StatelessWidget {
       height: height,
       color: const Color(0xFF1A1A1A),
       alignment: Alignment.center,
-      child: const Icon(
-        Icons.movie_outlined,
+      child: Icon(
+        meta.kind == DownloadKind.manga
+            ? Icons.menu_book_outlined
+            : Icons.movie_outlined,
         color: JiruColors.yellow,
       ),
     );

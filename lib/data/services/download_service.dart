@@ -15,7 +15,7 @@ import 'package:path/path.dart' as p;
 
 enum DownloadStatus { queued, downloading, done, failed }
 
-enum DownloadKind { mp4, hls }
+enum DownloadKind { mp4, hls, manga }
 
 class DownloadException implements Exception {
   DownloadException(this.message);
@@ -66,9 +66,11 @@ class DownloadMeta {
     this.kind = DownloadKind.mp4,
     this.file = '',
     List<DownloadSubtitle>? subtitles,
+    List<String>? images,
     this.sizeBytes = 0,
     DateTime? createdAt,
   })  : subtitles = subtitles ?? [],
+        images = images ?? [],
         createdAt = createdAt ?? DateTime.now();
 
   final String id;
@@ -85,6 +87,9 @@ class DownloadMeta {
   DownloadKind kind;
   String file;
   List<DownloadSubtitle> subtitles;
+
+  /// Nombres de archivo de las páginas descargadas (solo manga).
+  List<String> images;
   int sizeBytes;
   DateTime createdAt;
 
@@ -102,6 +107,7 @@ class DownloadMeta {
         'kind': kind.name,
         'file': file,
         'subtitles': subtitles.map((e) => e.toJson()).toList(),
+        'images': images,
         'sizeBytes': sizeBytes,
         'createdAt': createdAt.millisecondsSinceEpoch,
       };
@@ -118,11 +124,19 @@ class DownloadMeta {
       episodeIndex: (json['episodeIndex'] as num?)?.toInt() ?? 0,
       episodeTitle: json['episodeTitle']?.toString() ?? '',
       episodeUrl: json['episodeUrl']?.toString() ?? '',
-      kind: json['kind'] == 'hls' ? DownloadKind.hls : DownloadKind.mp4,
+      kind: switch (json['kind']) {
+        'hls' => DownloadKind.hls,
+        'manga' => DownloadKind.manga,
+        _ => DownloadKind.mp4,
+      },
       file: json['file']?.toString() ?? '',
       subtitles: (json['subtitles'] as List?)
               ?.whereType<Map>()
               .map((e) => DownloadSubtitle.fromJson(Map<String, dynamic>.from(e)))
+              .toList() ??
+          [],
+      images: (json['images'] as List?)
+              ?.map((e) => e.toString())
               .toList() ??
           [],
       sizeBytes: (json['sizeBytes'] as num?)?.toInt() ?? 0,
@@ -221,8 +235,14 @@ class DownloadService extends GetxService {
               jsonDecode(metaFile.readAsStringSync()) as Map,
             ),
           );
-          if (meta.file.isEmpty ||
-              !File(p.join(entity.path, meta.file)).existsSync()) {
+          final complete = meta.kind == DownloadKind.manga
+              ? meta.images.isNotEmpty &&
+                  meta.images.every(
+                    (name) => File(p.join(entity.path, name)).existsSync(),
+                  )
+              : meta.file.isNotEmpty &&
+                  File(p.join(entity.path, meta.file)).existsSync();
+          if (!complete) {
             try {
               entity.deleteSync(recursive: true);
             } catch (_) {}
@@ -290,6 +310,16 @@ class DownloadService extends GetxService {
   File? coverFile(DownloadMeta meta) {
     final file = File(p.join(dirOf(meta), 'cover.jpg'));
     return file.existsSync() ? file : null;
+  }
+
+  /// URIs `file://` de las páginas de un manga descargado.
+  List<String> localImageUris(DownloadMeta meta) {
+    final dir = dirOf(meta);
+    return [
+      for (final name in meta.images)
+        if (File(p.join(dir, name)).existsSync())
+          Uri.file(p.join(dir, name)).toString(),
+    ];
   }
 
   List<ExtensionBangumiWatchSubtitle> localSubtitles(DownloadMeta meta) {
@@ -446,74 +476,86 @@ class DownloadService extends GetxService {
       if (dir.existsSync()) dir.deleteSync(recursive: true);
       dir.createSync(recursive: true);
 
-      final watch = await runtime.watch(meta.episodeUrl) as ExtensionBangumiWatch;
-      if (watch.url.startsWith('error://')) {
-        throw DownloadException(watch.url.replaceFirst('error://', ''));
-      }
-      if (watch.type == ExtensionWatchBangumiType.torrent) {
-        throw DownloadException('downloads.unsupported');
-      }
-
-      // Las cabeceras X-* son información interna de la app, no del stream.
-      final headers = <String, String>{};
-      watch.headers?.forEach((key, value) {
-        if (!key.toLowerCase().startsWith('x-')) headers[key] = value;
-      });
-
-      final isHls = watch.type == ExtensionWatchBangumiType.hls ||
-          _looksLikeHls(watch.url);
-      meta.kind = isHls ? DownloadKind.hls : DownloadKind.mp4;
-      meta.file = isHls ? 'index.m3u8' : 'video.mp4';
-
-      if (isHls) {
-        await _downloadHls(
-          url: watch.url,
-          headers: headers,
+      if (runtime.extension.type == ExtensionType.manga) {
+        final watch = await runtime.watch(meta.episodeUrl) as ExtensionMangaWatch;
+        await _downloadMangaPages(
+          watch: watch,
+          meta: meta,
           dir: dir,
           task: task,
           token: token,
         );
       } else {
-        await _downloadFile(
-          watch.url,
-          p.join(dir.path, meta.file),
-          headers,
-          task,
-          token,
-          progressBase: 0,
-          progressSpan: 0.96,
-        );
-      }
+        final watch =
+            await runtime.watch(meta.episodeUrl) as ExtensionBangumiWatch;
+        if (watch.url.startsWith('error://')) {
+          throw DownloadException(watch.url.replaceFirst('error://', ''));
+        }
+        if (watch.type == ExtensionWatchBangumiType.torrent) {
+          throw DownloadException('downloads.unsupported');
+        }
 
-      // Subtítulos de la extensión (opcionales).
-      final subtitleList = <DownloadSubtitle>[];
-      var subtitleIndex = 0;
-      for (final subtitle
-          in watch.subtitles ?? <ExtensionBangumiWatchSubtitle>[]) {
-        final name =
-            'sub_${subtitleIndex++}.${_extOf(subtitle.url, 'vtt')}';
-        try {
+        // Las cabeceras X-* son información interna de la app, no del stream.
+        final headers = <String, String>{};
+        watch.headers?.forEach((key, value) {
+          if (!key.toLowerCase().startsWith('x-')) headers[key] = value;
+        });
+
+        final isHls = watch.type == ExtensionWatchBangumiType.hls ||
+            _looksLikeHls(watch.url);
+        meta.kind = isHls ? DownloadKind.hls : DownloadKind.mp4;
+        meta.file = isHls ? 'index.m3u8' : 'video.mp4';
+
+        if (isHls) {
+          await _downloadHls(
+            url: watch.url,
+            headers: headers,
+            dir: dir,
+            task: task,
+            token: token,
+          );
+        } else {
           await _downloadFile(
-            subtitle.url,
-            p.join(dir.path, name),
+            watch.url,
+            p.join(dir.path, meta.file),
             headers,
             task,
             token,
-            progressBase: 0.97,
-            progressSpan: 0,
+            progressBase: 0,
+            progressSpan: 0.96,
           );
-          subtitleList.add(
-            DownloadSubtitle(
-              title: subtitle.title,
-              language: subtitle.language,
-              file: name,
-            ),
-          );
-        } catch (e) {
-          if (token.isCancelled) rethrow;
         }
+
+        // Subtítulos de la extensión (opcionales).
+        final subtitleList = <DownloadSubtitle>[];
+        var subtitleIndex = 0;
+        for (final subtitle
+            in watch.subtitles ?? <ExtensionBangumiWatchSubtitle>[]) {
+          final name =
+              'sub_${subtitleIndex++}.${_extOf(subtitle.url, 'vtt')}';
+          try {
+            await _downloadFile(
+              subtitle.url,
+              p.join(dir.path, name),
+              headers,
+              task,
+              token,
+              progressBase: 0.97,
+              progressSpan: 0,
+            );
+            subtitleList.add(
+              DownloadSubtitle(
+                title: subtitle.title,
+                language: subtitle.language,
+                file: name,
+              ),
+            );
+          } catch (e) {
+            if (token.isCancelled) rethrow;
+          }
+        }
+        meta.subtitles = subtitleList;
       }
-      meta.subtitles = subtitleList;
 
       // Portada opcional para mostrar en la lista sin conexión.
       final cover = meta.cover;
@@ -555,6 +597,62 @@ class DownloadService extends GetxService {
     } finally {
       task.cancelToken = null;
     }
+  }
+
+  Future<void> _downloadMangaPages({
+    required ExtensionMangaWatch watch,
+    required DownloadMeta meta,
+    required Directory dir,
+    required DownloadTask task,
+    required CancelToken token,
+  }) async {
+    final urls = watch.urls;
+    if (urls.isEmpty) throw DownloadException('downloads.unsupported');
+    final headers = <String, String>{};
+    watch.headers?.forEach((key, value) {
+      if (!key.toLowerCase().startsWith('x-')) headers[key] = value;
+    });
+    meta.kind = DownloadKind.manga;
+    meta.images = [];
+    final span = 0.95 / urls.length;
+    for (var i = 0; i < urls.length; i++) {
+      if (token.isCancelled) {
+        throw DioException(
+          requestOptions: RequestOptions(path: urls[i]),
+          type: DioExceptionType.cancel,
+        );
+      }
+      final name =
+          'page_${(i + 1).toString().padLeft(4, '0')}.${_imageExtOf(urls[i])}';
+      await _downloadFile(
+        urls[i],
+        p.join(dir.path, name),
+        headers,
+        task,
+        token,
+        progressBase: 0.02 + span * i,
+        progressSpan: span,
+      );
+      meta.images.add(name);
+    }
+    meta.file = meta.images.first;
+  }
+
+  /// Extensión para una imagen de manga (se usa `jpg` si no se reconoce).
+  String _imageExtOf(String url) {
+    const allowed = {
+      'jpg', 'jpeg', 'png', 'webp', 'gif', 'bmp', 'avif', 'jfif', 'tif', 'tiff',
+    };
+    try {
+      final uri = Uri.parse(url);
+      final seg = uri.pathSegments.isNotEmpty ? uri.pathSegments.last : '';
+      final dot = seg.lastIndexOf('.');
+      if (dot >= 0 && dot < seg.length - 1) {
+        final ext = seg.substring(dot + 1).toLowerCase();
+        if (allowed.contains(ext)) return ext;
+      }
+    } catch (_) {}
+    return 'jpg';
   }
 
   void _cleanup(Directory dir) {

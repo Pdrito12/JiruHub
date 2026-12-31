@@ -57,6 +57,10 @@ class _DetailEpisodesState extends State<DetailEpisodes> {
   late String listMode = JiruHubStorage.getSetting(SettingKey.listMode);
   bool isRevered = false;
 
+  /// Se pueden descargar episodios de anime y capítulos de manga.
+  bool get _canDownload =>
+      c.type == ExtensionType.bangumi || c.type == ExtensionType.manga;
+
   bool _isRead(
     Set<String> watchedSnapshot,
     ExtensionEpisode episode,
@@ -355,7 +359,7 @@ class _DetailEpisodesState extends State<DetailEpisodes> {
                     style: TextStyle(color: isRead ? Colors.grey : null),
                   ),
                 ),
-                trailing: c.type == ExtensionType.bangumi
+                trailing: _canDownload
                     ? _downloadButtonAndroid(context, episode, actualIndex)
                     : null,
                 onTap: () {
@@ -484,7 +488,7 @@ class _DetailEpisodesState extends State<DetailEpisodes> {
                         },
                       ),
                     ),
-                    if (c.type == ExtensionType.bangumi) ...[
+                    if (_canDownload) ...[
                       const SizedBox(width: 4),
                       _downloadButtonDesktop(context, episode, index),
                     ],
@@ -520,7 +524,7 @@ class _DetailEpisodesState extends State<DetailEpisodes> {
                 style: TextStyle(color: isRead ? Colors.grey : null),
               ),
             ),
-            trailing: c.type == ExtensionType.bangumi
+            trailing: _canDownload
                 ? _downloadButtonDesktop(context, episode, index)
                 : null,
             onPressed: () {

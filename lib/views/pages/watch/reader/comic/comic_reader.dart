@@ -21,6 +21,7 @@ class ComicReader extends StatefulWidget {
     required this.runtime,
     required this.anilistID,
     this.cover,
+    this.historyEpisodeIndex,
   });
 
   final String title;
@@ -31,6 +32,7 @@ class ComicReader extends StatefulWidget {
   final ExtensionService runtime;
   final String? cover;
   final String anilistID;
+  final int? historyEpisodeIndex;
 
   @override
   State<ComicReader> createState() => _ComicReaderState();
@@ -49,6 +51,7 @@ class _ComicReaderState extends State<ComicReader> {
         runtime: widget.runtime,
         cover: widget.cover,
         anilistID: widget.anilistID,
+        historyEpisodeIndex: widget.historyEpisodeIndex,
       ),
       tag: widget.title,
     );

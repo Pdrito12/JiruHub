@@ -51,6 +51,11 @@ class VideoPlayerController extends GetxController {
   final String anilistID;
   final String? cover;
 
+  /// Índice/título reales del episodio cuando se abre una descarga suelta
+  /// desde la página de Descargas (la lista solo trae ese episodio).
+  final int? historyEpisodeIndex;
+  final String? historyEpisodeTitle;
+
   VideoPlayerController({
     required this.title,
     required this.playList,
@@ -60,6 +65,8 @@ class VideoPlayerController extends GetxController {
     required this.runtime,
     required this.anilistID,
     this.cover,
+    this.historyEpisodeIndex,
+    this.historyEpisodeTitle,
   });
 
   // 播放器
@@ -379,7 +386,7 @@ class VideoPlayerController extends GetxController {
           : duration.value.inSeconds;
       if (doneDur > 0) {
         unawaited(_saveHistory(
-          episodeIndex: index.value,
+          episodeIndex: historyEpisodeIndex ?? index.value,
           positionSeconds: doneDur,
           durationSeconds: doneDur,
         ));
@@ -796,7 +803,7 @@ class VideoPlayerController extends GetxController {
       episodeGroupId,
       playUrl,
     );
-    if (offline != null) {
+    if (offline != null && offline.kind != DownloadKind.manga) {
       isOfflinePlayback.value = true;
       watchData = ExtensionBangumiWatch(
         type: offline.kind == DownloadKind.hls
@@ -1371,15 +1378,18 @@ class VideoPlayerController extends GetxController {
     int? durationSeconds,
     bool allowScreenshot = true,
   }) async {
-    final epIdx = episodeIndex ?? index.value;
-    if (epIdx < 0 || epIdx >= playList.length) return;
+    final epIdx = episodeIndex ?? historyEpisodeIndex ?? index.value;
+    if (epIdx < 0) return;
+    if (epIdx >= playList.length && historyEpisodeIndex == null) return;
     final posSec = positionSeconds ?? player.state.position.inSeconds;
     final durSec = durationSeconds ?? player.state.duration.inSeconds;
     if (durSec <= 0 || posSec <= 0) {
       return;
     }
 
-    final epName = playList[epIdx].name;
+    final epName = epIdx < playList.length
+        ? playList[epIdx].name
+        : (historyEpisodeTitle ?? '');
     String? coverPath;
     try {
       final tempDir = JiruHubDirectory.getCacheDirectory;

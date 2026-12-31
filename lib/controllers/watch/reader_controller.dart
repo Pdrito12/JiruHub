@@ -17,6 +17,10 @@ class ReaderController<T> extends GetxController {
   final String? cover;
   final String anilistID;
 
+  /// Índice real del episodio/capítulo cuando se abre una descarga suelta
+  /// (la lista `playList` solo contiene ese elemento).
+  final int? historyEpisodeIndex;
+
   ReaderController({
     required this.title,
     required this.playList,
@@ -26,6 +30,7 @@ class ReaderController<T> extends GetxController {
     required this.runtime,
     required this.anilistID,
     this.cover,
+    this.historyEpisodeIndex,
   });
 
   late Rx<T?> watchData = Rx(null);
@@ -68,7 +73,7 @@ class ReaderController<T> extends GetxController {
     await DatabaseService.putHistory(
       History()
         ..url = detailUrl
-        ..episodeId = index.value
+        ..episodeId = historyEpisodeIndex ?? index.value
         ..type = runtime.extension.type
         ..episodeGroupId = episodeGroupId
         ..package = runtime.extension.package
