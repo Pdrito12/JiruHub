@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         JiruPlus
-// @version      v0.1.10
+// @version      v0.1.11
 // @author       JephMD
 // @lang         es
 // @license      MIT
@@ -53,7 +53,7 @@ export default class extends Extension {
   // para que la app conserve la lista anterior en vez de borrarla.
   blocked(res) {
     return typeof res === "string" &&
-      /(<title>Just a moment|cf-chl|attention required|you have been blocked|checking your browser)/i.test(res);
+      /(<title>\s*(Just a moment|Attention Required|429|Too Many Requests)|cf-chl|attention required|you have been blocked|checking your browser|google\.com\/sorry|sorry\/index|unusual traffic|Our systems have detected|showcaptcha|Are you not a robot)/i.test(res);
   }
 
   // Valida que la respuesta sea una página real de Latanime (no error/CF).
@@ -62,38 +62,221 @@ export default class extends Extension {
     return /\/anime\/|\/ver\/|data-player|class="play-video"|<article\b|\/buscar\?/i.test(res);
   }
 
-  // Intenta latanime.org, luego www. Si Cloudflare bloquea (403),
-  // usa Google Translate como proxy (entrega el HTML real) y por último jina.ai.
-  async fetchPage(path) {
-    const url = this.norm(path);
-    const targets = [url, url.replace(SITE, "https://www.latanime.org")];
+  // ---- fetchPage: directo -> proxies -------------------------------------
+  // En algunas redes Cloudflare bloquea latanime.org (403) y Google Translate
+  // limita por IP (429). Se combinan varios caminos con cache, dedupe de
+  // peticiones simultaneas y enfriamiento por proveedor para que la extensión
+  // siga respondiendo rapido y no dependa de un solo proxy.
+  _state() {
+    if (!this._cache) {
+      this._cache = {};
+      this._inflight = {};
+      this._cool = {};
+      this._fails = {};
+      this._hard = {};
+      this._cacheSeq = 0;
+    }
+    return this;
+  }
+
+  cooling(name) {
+    this._state();
+    return Date.now() < (this._cool[name] || 0);
+  }
+
+  pen(name, ms, hard) {
+    this._state();
+    const n = (this._fails[name] || 0) + 1;
+    this._fails[name] = n;
+    const wait = Math.min(ms * Math.pow(2, Math.min(n - 1, 3)), 30 * 60 * 1000);
+    this._cool[name] = Date.now() + wait;
+    this._hard[name] = hard ? true : false;
+  }
+
+  good(name) {
+    this._state();
+    this._fails[name] = 0;
+    this._cool[name] = 0;
+    this._hard[name] = false;
+  }
+
+  cacheGet(url) {
+    this._state();
+    const c = this._cache[url];
+    if (c && c.exp > Date.now()) return c.html;
+    if (c) delete this._cache[url];
+    return "";
+  }
+
+  cachePut(url, html) {
+    this._state();
+    this._cache[url] = { html: html, exp: Date.now() + 3 * 60 * 1000 };
+    this._cacheSeq++;
+    if (this._cacheSeq % 8 === 0) {
+      const now = Date.now();
+      const keys = Object.keys(this._cache);
+      if (keys.length > 48) {
+        keys.sort((a, b) => this._cache[a].exp - this._cache[b].exp);
+        for (let i = 0; i < keys.length - 32; i++) delete this._cache[keys[i]];
+      } else {
+        for (const k of keys) if (this._cache[k].exp <= now) delete this._cache[k];
+      }
+    }
+    return html;
+  }
+
+  async httpText(url, extraHeaders, timeoutMs) {
+    const headers = Object.assign(this.reqHeaders(url), extraHeaders || {});
+    const res = await this.request("", {
+      headers: headers,
+      connectTimeoutMs: 6000,
+      receiveTimeoutMs: timeoutMs || 14000,
+      sendTimeoutMs: 6000,
+    });
+    return typeof res === "string" ? res : "";
+  }
+
+  async fetchDirect(url) {
+    const alt = url.indexOf("https://www.latanime.org") === 0
+      ? url.replace("https://www.latanime.org", "https://latanime.org")
+      : url.replace("https://latanime.org", "https://www.latanime.org");
+    const targets = [url, alt];
+    let blockedSeen = false;
     for (const target of targets) {
       try {
-        const res = await this.request("", { headers: this.reqHeaders(target) });
-        if (!this.blocked(res) && this.hasContent(res)) return res;
-      } catch (_) {}
+        const res = await this.httpText(target, null, 9000);
+        if (this.blocked(res)) { blockedSeen = true; continue; }
+        if (this.hasContent(res)) { this.good("direct"); return res; }
+      } catch (e) {
+        const msg = String((e && e.message) || e || "");
+        if (/403|503|blocked|cloudflare/i.test(msg)) blockedSeen = true;
+      }
     }
-    const gtargets = [
-      "https://translate.google.com/translate?sl=es&tl=en&hl=en&u=" + encodeURIComponent(url),
-      "https://translate.google.com/translate?sl=auto&tl=en&hl=en&u=" + encodeURIComponent(url),
-      "https://translate.google.com/translate?sl=es&tl=en&hl=en&u=" + encodeURIComponent(url.replace(SITE, "https://www.latanime.org")),
+    if (blockedSeen) this.pen("direct", 10 * 60 * 1000, true);
+    else this.pen("direct", 30 * 1000, false);
+    return "";
+  }
+
+  async fetchGoogle(url) {
+    const enc = encodeURIComponent(url);
+    const altEnc = encodeURIComponent(url.replace("https://latanime.org", "https://www.latanime.org"));
+    const variants = [
+      "https://translate.google.com/translate?sl=auto&tl=es&hl=es&u=" + enc,
+      "https://translate.google.com/translate?sl=es&tl=en&hl=en&u=" + enc,
+      "https://translate.google.com/translate?sl=auto&tl=en&hl=en&u=" + altEnc,
     ];
-    for (const g of gtargets) {
+    for (const g of variants) {
       try {
-        const res = await this.request("", { headers: this.reqHeaders(g) });
-        if (!this.blocked(res) && this.hasContent(res)) return res;
-      } catch (_) {}
+        const res = await this.httpText(g, null, 12000);
+        if (this.blocked(res)) {
+          this.pen("google", 6 * 60 * 1000, true);
+          return "";
+        }
+        if (this.hasContent(res)) { this.good("google"); return res; }
+      } catch (e) {
+        const msg = String((e && e.message) || e || "");
+        if (/429|too many/i.test(msg)) {
+          this.pen("google", 6 * 60 * 1000, true);
+          return "";
+        }
+      }
     }
+    this.pen("google", 45 * 1000, false);
+    return "";
+  }
+
+  async fetchYandex(url) {
+    const g = "https://translate.yandex.ru/translate?url=" + encodeURIComponent(url) + "&lang=es-es";
     try {
-      const proxy = "https://r.jina.ai/" + url;
-      const res = await this.request("", {
-        headers: {
-          ...this.reqHeaders(proxy),
-          "x-respond-with": "html",
-        },
-      });
-      if (!this.blocked(res) && this.hasContent(res)) return res;
+      const res = await this.httpText(g, null, 16000);
+      if (!this.blocked(res) && this.hasContent(res)) { this.good("yandex"); return res; }
     } catch (_) {}
+    this.pen("yandex", 45 * 1000, false);
+    return "";
+  }
+
+  async fetchMicrolink(url) {
+    const api = "https://api.microlink.io/?url=" + encodeURIComponent(url) +
+      "&meta=false&data.html.selector=html&data.html.attr=outerHTML";
+    try {
+      const res = await this.httpText(api, null, 16000);
+      let j = res;
+      if (typeof res === "string") {
+        try { j = JSON.parse(res); } catch (_) { j = null; }
+      }
+      const html = j && j.data && typeof j.data.html === "string" ? j.data.html : "";
+      if (html && !this.blocked(html) && this.hasContent(html)) { this.good("microlink"); return html; }
+    } catch (_) {}
+    this.pen("microlink", 10 * 60 * 1000, true);
+    return "";
+  }
+
+  async fetchAllOrigins(url) {
+    const api = "https://api.allorigins.win/raw?url=" + encodeURIComponent(url);
+    try {
+      const res = await this.httpText(api, null, 9000);
+      if (res && !this.blocked(res) && this.hasContent(res)) { this.good("allorigins"); return res; }
+    } catch (_) {}
+    this.pen("allorigins", 4 * 60 * 1000, false);
+    return "";
+  }
+
+  async fetchJina(url) {
+    try {
+      const res = await this.httpText("https://r.jina.ai/" + url, { "x-respond-with": "html" }, 9000);
+      if (res && !this.blocked(res) && this.hasContent(res)) { this.good("jina"); return res; }
+    } catch (_) {}
+    this.pen("jina", 15 * 60 * 1000, true);
+    return "";
+  }
+
+  async fetchPage(path) {
+    this._state();
+    const url = this.norm(path);
+    const hit = this.cacheGet(url);
+    if (hit) return hit;
+    if (this._inflight[url]) return this._inflight[url];
+    const task = this._fetchUncached(url).then(
+      (html) => { delete this._inflight[url]; return html; },
+      (e) => { delete this._inflight[url]; throw e; }
+    );
+    this._inflight[url] = task;
+    return task;
+  }
+
+  async _fetchUncached(url) {
+    this._state();
+    const providers = [
+      { name: "direct", run: () => this.fetchDirect(url) },
+      { name: "google", run: () => this.fetchGoogle(url) },
+      { name: "yandex", run: () => this.fetchYandex(url) },
+      { name: "microlink", run: () => this.fetchMicrolink(url) },
+      { name: "allorigins", run: () => this.fetchAllOrigins(url) },
+      { name: "jina", run: () => this.fetchJina(url) },
+    ];
+    const tried = {};
+    for (const p of providers) {
+      if (this.cooling(p.name)) continue;
+      tried[p.name] = true;
+      let html = "";
+      try { html = await p.run(); } catch (_) { html = ""; }
+      if (html && !this.blocked(html) && this.hasContent(html)) return this.cachePut(url, html);
+    }
+    // Si todos estaban en pausa o fallaron, dar una segunda oportunidad al
+    // proveedor que lleva mas tiempo esperando (salvo los bloqueos duros).
+    const now = Date.now();
+    const pending = providers
+      .filter((p) => {
+        if (tried[p.name]) return false;
+        const left = (this._cool[p.name] || 0) - now;
+        return !this._hard[p.name] || left < 120 * 1000;
+      })
+      .sort((a, b) => (this._cool[a.name] || 0) - (this._cool[b.name] || 0));
+    for (const p of pending.slice(0, 1)) {
+      let html = "";
+      try { html = await p.run(); } catch (_) { html = ""; }
+      if (html && !this.blocked(html) && this.hasContent(html)) return this.cachePut(url, html);
+    }
     throw new Error("Latanime bloqueó la conexión (403). Intenta de nuevo en unos segundos.");
   }
 
@@ -133,7 +316,8 @@ export default class extends Extension {
     }
     for (const el of items) {
       const html = el.content;
-      const url = await this.getAttributeText(html, "a", "href");
+      const rawUrl = await this.getAttributeText(html, "a", "href");
+      const url = rawUrl ? this.norm(this.fix(rawUrl)) : "";
       if (!url || url.indexOf("/anime/") === -1) continue;
 
       let title = "";
@@ -152,8 +336,9 @@ export default class extends Extension {
 
       let cover = await this.getAttributeText(html, "img", "data-src");
       if (!cover) cover = await this.getAttributeText(html, "img", "src");
+      cover = this.fix(cover || "");
 
-      if (title) out.push({ title: title, url: url, cover: cover || "" });
+      if (title) out.push({ title: title, url: url, cover: cover });
     }
     return out;
   }
@@ -164,11 +349,11 @@ export default class extends Extension {
     let res = "";
     try {
       res = await this.fetchPage(full);
-    } catch (_) {
-      res = "";
+    } catch (e) {
+      throw new Error((e && e.message) || "No se pudo cargar el detalle de Latanime.");
     }
     if (!res || typeof res !== "string") {
-      return { title: "Latanime", cover: "", desc: "No se pudo cargar el detalle.", episodes: [] };
+      throw new Error("No se pudo cargar el detalle de Latanime.");
     }
 
     let title = "";
@@ -179,6 +364,7 @@ export default class extends Extension {
 
     let cover = this.meta(res, "og:image");
     if (!cover) cover = await this.getAttributeText(res, "img", "src");
+    cover = this.fix(cover || "");
 
     let desc = "";
     try {
@@ -191,8 +377,8 @@ export default class extends Extension {
     const re = /<a\b[^>]*href=["']([^"']*\/ver\/[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi;
     let m;
     while ((m = re.exec(res))) {
-      const href = this.fix(m[1]);
-      if (!href || seen[href]) continue;
+      const href = this.norm(this.fix(m[1]));
+      if (!href || href.indexOf("/ver/") === -1 || seen[href]) continue;
       seen[href] = 1;
       const name = m[2].replace(/<[^>]+>/g, " ").replace(/\s+/g, " ").trim();
       eps.push({ name: name || ("Episodio " + (eps.length + 1)), url: href });
@@ -225,8 +411,8 @@ export default class extends Extension {
     let res = "";
     try {
       res = await this.fetchPage(full);
-    } catch (_) {
-      res = "";
+    } catch (e) {
+      return this.err((e && e.message) || "No se pudo cargar el episodio");
     }
     if (!res || typeof res !== "string") return this.err("No se pudo cargar el episodio");
 
@@ -913,7 +1099,7 @@ export default class extends Extension {
     };
   }
 
-  // Extrae la URL real si viene envuelta por Google Translate.
+  // Extrae la URL real si viene envuelta por Google Translate o Yandex.
   unwrapTranslate(url) {
     const s = String(url || "");
     const m = s.match(/[?&](?:u|url)=([^&]+)/i);
@@ -921,11 +1107,22 @@ export default class extends Extension {
       try { return decodeURIComponent(m[1]); } catch (_) { return m[1]; }
     }
     // https://latanime-org.translate.goog/path?_x_tr...
-    const g = s.match(/^https?:\/\/([a-z0-9-]+)\.translate\.goog(\/[^?#]*)?/i);
+    const g = s.match(/^https?:\/\/([a-z0-9-]+)\.translate\.goog(\/[^?#]*)?(?:\?([^#]*))?/i);
     if (g) {
       const host = g[1].replace(/-([a-z0-9])/g, ".$1");
       const path = g[2] || "/";
-      return "https://" + host + path;
+      let q = (g[3] || "").split("&").filter((x) => x && !/^_x_tr_/i.test(x)).join("&");
+      return "https://" + host + path + (q ? "?" + q : "");
+    }
+    // https://translated.turbopages.org/proxy_u/<lang>.<hash>/https/latanime.org/...
+    const t = s.match(/^https?:\/\/[^\/]*turbopages\.org\/(?:[^\/]+\/)+(https?)\/(.+)$/i);
+    if (t) {
+      let rest = t[2];
+      if (/%3a/i.test(rest.slice(0, 12))) {
+        try { rest = decodeURIComponent(rest); } catch (_) {}
+      }
+      if (/^https?:\/\//i.test(rest)) return rest;
+      return t[1].toLowerCase() + "://" + rest;
     }
     return s;
   }
