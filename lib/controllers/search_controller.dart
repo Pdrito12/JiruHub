@@ -2,7 +2,6 @@ import 'package:get/get.dart';
 import 'package:jiruhub/models/extension.dart';
 import 'package:jiruhub/utils/extension.dart';
 import 'package:jiruhub/data/services/extension_service.dart';
-import 'package:jiruhub/utils/jiruhub_storage.dart';
 
 class SearchPageController extends GetxController {
   Rx<ExtensionType?> cuurentExtensionType = Rx(null);
@@ -31,9 +30,8 @@ class SearchPageController extends GetxController {
     if (type != null) {
       exts.removeWhere((element) => element.extension.type != type);
     }
-    if (!JiruHubStorage.getSetting(SettingKey.enableNSFW)) {
-      exts.removeWhere((element) => element.extension.nsfw);
-    }
+    // Sin restricciones de contenido: también se muestran las extensiones
+    // marcadas como NSFW (+18), tanto de anime como de manga.
     // Conservar los resultados anteriores mientras se recarga. Antes se
     // vaciaba la lista, así que al cambiar de pestaña o recargar las tarjetas
     // desaparecían durante unos segundos (y si la extensión fallaba, para

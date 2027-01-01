@@ -148,17 +148,6 @@ class _SettingsPageState extends State<SettingsPage> {
                 JiruHubStorage.setSetting(SettingKey.autoCheckUpdate, value);
               },
             ),
-            // NSFW
-            SettingsSwitchTile(
-              title: 'settings.nsfw'.i18n,
-              buildSubtitle: () => "settings.nsfw-subtitle".i18n,
-              buildValue: () {
-                return JiruHubStorage.getSetting(SettingKey.enableNSFW);
-              },
-              onChanged: (value) {
-                JiruHubStorage.setSetting(SettingKey.enableNSFW, value);
-              },
-            ),
           ],
         ),
       ),

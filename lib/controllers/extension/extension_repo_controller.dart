@@ -133,11 +133,9 @@ class ExtensionRepoPageController extends GetxController {
       addAll(primary);
       addAll(miru, baseUrl: miruRepoUrl);
 
+      // Todas las extensiones del repositorio se muestran, incluidas las
+      // marcadas como NSFW (+18), sin filtrar por contenido.
       extensions = merged.values.toList();
-      if (!JiruHubStorage.getSetting(SettingKey.enableNSFW)) {
-        extensions.removeWhere(
-            (element) => element['nsfw'] == true || element['nsfw'] == "true");
-      }
       extensionsTemp.clear();
       extensionsTemp.addAll(extensions);
       debugPrint(

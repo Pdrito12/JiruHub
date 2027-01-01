@@ -128,7 +128,12 @@ class JiruHubStorage {
     await _initSetting(SettingKey.language, 'en');
     await _initSetting(SettingKey.novelFontSize, 18.0);
     await _initSetting(SettingKey.theme, 'system');
-    await _initSetting(SettingKey.enableNSFW, false);
+    // Sin restricciones de contenido: el catálogo completo (incluido +18)
+    // está disponible siempre, también en instalaciones existentes.
+    await _initSetting(SettingKey.enableNSFW, true);
+    if (settings.get(SettingKey.enableNSFW) != true) {
+      await settings.put(SettingKey.enableNSFW, true);
+    }
     await _initSetting(SettingKey.videoPlayer, 'built-in');
     // Decodificación por software para evitar pantalla negra en dispositivos
     // donde MediaCodec no inicializa bien el surface de video.
