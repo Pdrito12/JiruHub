@@ -1,6 +1,6 @@
 // ==JiruHubExtension==
 // @name         Nhentai
-// @version      v0.0.3
+// @version      v0.0.4
 // @author       OshekharO
 // @lang         all
 // @license      MIT
@@ -56,22 +56,35 @@ export default class extends Extension {
       },
     });
 
-    const title = await this.querySelector(res, "h1").text;
-    const cover = res.match(/https:\/\/zorocdn\.xyz\/[^"]+/)[0];
-    const desc = await this.querySelector(res, "h3").text;
+    const title = (await this.querySelector(res, "h1").text).trim();
+    const coverMatch = res.match(
+      /https:\/\/[^"'\s]+\/cover\.(?:webp|jpg|jpeg|png)/i
+    );
+    const cover = coverMatch ? coverMatch[0] : "";
+    const descEl = await this.querySelector(res, "h2");
+    const descText = descEl ? await descEl.text : "";
+    const desc = descText ? String(descText).trim() : "";
 
     const episodes = [];
     const epiList = await this.querySelectorAll(res, "#info-block");
 
     for (const element of epiList) {
       const html = await element.content;
-      const name = await this.querySelector(html, "h1").text;
-      const url = await this.querySelector(html, "h3#gallery_id").text;
+      const name = (await this.querySelector(html, "h1").text).trim();
+      const rawUrl = await this.querySelector(html, "h3#gallery_id").text;
+      const url = rawUrl.replace("#", "").trim();
 
       episodes.push({
         name,
-        url: url.replace("#", ""),
+        url,
       });
+    }
+
+    if (episodes.length === 0) {
+      const gidMatch = res.match(/gallery_id[^>]*>[\s\S]*?#<\/span>\s*(\d+)/);
+      if (gidMatch) {
+        episodes.push({ name: title, url: gidMatch[1] });
+      }
     }
 
     return {
@@ -88,14 +101,27 @@ export default class extends Extension {
   }
 
   async watch(url) {
-    const res = await this.request(`/chapters/${url}`, {
-      headers: {
-        "Miru-Url": "https://jimov-api.vercel.app/manga/nhentai",
-      },
-    });
-
-    return {
-      urls: res[0].images.map((item) => item.replace(/t\d\.nhentai\.net/, "cdn.dogehls.xyz").replace("t.jpg", ".jpg")),
-    };
+    const id = String(url).replace(/[^0-9A-Za-z_-]/g, "");
+    const detail = await this.request(`/g/${id}/`);
+    const mediaMatch = detail.match(/"media_id":\s*"(\d+)"/);
+    const pagesMatch = detail.match(/"num_pages":\s*(\d+)/);
+    if (!mediaMatch || !pagesMatch) {
+      return { urls: [] };
+    }
+    const pageCount = parseInt(pagesMatch[1], 10);
+    const firstPage = await this.request(`/g/${id}/1/`);
+    const imgMatch = firstPage.match(
+      /https:\/\/[^"'\s]+\/galleries\/\d+\/1\.(webp|jpg|jpeg|png)/i
+    );
+    if (!imgMatch) {
+      return { urls: [] };
+    }
+    const ext = imgMatch[1];
+    const base = imgMatch[0].replace(/1\.(webp|jpg|jpeg|png)$/i, "");
+    const urls = [];
+    for (let i = 1; i <= pageCount; i++) {
+      urls.push(`${base}${i}.${ext}`);
+    }
+    return { urls };
   }
 }

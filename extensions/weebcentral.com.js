@@ -1,6 +1,6 @@
 // ==JiruHubExtension==
 // @name         weebcentral
-// @version      v0.0.2
+// @version      v0.0.3
 // @author       bethro
 // @lang         en
 // @license      MIT
@@ -9,140 +9,167 @@
 // @type         manga
 // @webSite      https://weebcentral.com
 // ==/JiruHubExtension==
- 
-    
+
 export default class extends Extension {
-  async req(url) { 
+  async base() {
+    const setting = await this.getSetting("weebcentral");
+    return String(setting || "https://weebcentral.com").replace(/\/+$/, "");
+  }
+
+  async abs(url) {
+    if (!url) return url;
+    if (/^https?:\/\//i.test(url)) return url;
+    const base = await this.base();
+    return base + (url.startsWith("/") ? url : "/" + url);
+  }
+
+  async req(url) {
     return this.request(url, {
       headers: {
-        "Miru-Url": await this.getSetting("weebcentral"),
+        "Miru-Url": await this.base(),
       },
     });
-  }    
+  }
 
   async load() {
     this.registerSetting({
       title: "weebcentral URL",
       key: "weebcentral",
       type: "input",
-      description: "Homepage URL for AsuraScan",
+      description: "Homepage URL for WeebCentral",
       defaultValue: "https://weebcentral.com",
     });
-  } 
+  }
 
- async latest(page) {
+  async latest(page) {
     const res = await this.req(`/latest-updates/${page}`);
     const latest = await this.querySelectorAll(res, "article");
 
-    return await Promise.all( 
-        latest.map(async (element) => {
-            const html = await element.content; 
+    return await Promise.all(
+      latest.map(async (element) => {
+        const html = await element.content;
 
-            const [url, title, cover, updateText] = await Promise.all([
-                this.getAttributeText(html, "a", "href"),
-                this.querySelector(html, "img").getAttributeText("alt"),
-                this.querySelector(html, "img").getAttributeText("src"),
-                this.querySelector(html, "span").text,
-            ]);
+        const [url, title, cover, updateText] = await Promise.all([
+          this.getAttributeText(html, "a", "href"),
+          this.querySelector(html, "img").getAttributeText("alt"),
+          this.querySelector(html, "img").getAttributeText("src"),
+          this.querySelector(html, "span").text,
+        ]);
 
-            return {
-                title: title.trim(),
-                url,
-                cover,
-                update: updateText,
-            };
-        })
+        return {
+          title: title.trim(),
+          url: await this.abs(url),
+          cover: await this.abs(cover),
+          update: updateText,
+        };
+      })
     );
-}
+  }
 
- async search(kw, page) {
+  async search(kw, page) {
     const res = await this.request(`/search/simple`, {
-        method: "POST",
-        headers: {
-            "Content-Type": "application/x-www-form-urlencoded"
-        },
-        body: {
-            text: kw
-        }
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: {
+        text: kw,
+      },
     });
 
     const searchList = await this.querySelectorAll(res, "section div > a");
 
     return await Promise.all(
-        searchList.map(async (element) => {
-            const html = await element.content;
+      searchList.map(async (element) => {
+        const html = await element.content;
 
-            const [url, title, cover] = await Promise.all([
-                this.getAttributeText(html, "a", "href"),
-                this.querySelector(html, "img").getAttributeText("alt"),
-                this.querySelector(html, "img").getAttributeText("src"),
-            ]);
+        const [url, title, cover] = await Promise.all([
+          this.getAttributeText(html, "a", "href"),
+          this.querySelector(html, "img").getAttributeText("alt"),
+          this.querySelector(html, "img").getAttributeText("src"),
+        ]);
 
-            return {
-                title: title.trim(),
-                url,
-                cover,
-            };
-        })
+        return {
+          title: title.trim(),
+          url: await this.abs(url),
+          cover: await this.abs(cover),
+        };
+      })
     );
-}
+  }
 
-async detail(url) {
+  async detail(url) {
+    const pageUrl = await this.abs(url);
     const res = await this.request("", {
       headers: {
-        "Miru-Url": url,
+        "Miru-Url": pageUrl,
       },
     });
 
-    const [title, cover, desc] = await Promise.all([
+    const [title, cover] = await Promise.all([
       this.querySelector(res, "div#top section h1").text,
-      this.getAttributeText(res, "div#top section img","src"),
-      this.querySelector(res, "div#top section p").text,
+      this.getAttributeText(res, "div#top section img", "src"),
     ]);
 
-    const fullChapsUrl = await this.getAttributeText(res, "#chapter-list > button","hx-get") || "";
-    
+    let desc = "";
+    try {
+      desc = await this.querySelector(res, "div#top section p").text;
+    } catch (e) {
+      desc = "";
+    }
+
+    const rawChapsUrl =
+      (await this.getAttributeText(res, "#chapter-list > button", "hx-get")) ||
+      "";
+    const fullChapsUrl = rawChapsUrl ? await this.abs(rawChapsUrl) : "";
+
     const htmlChaplist = fullChapsUrl
       ? await this.request("", { headers: { "Miru-Url": fullChapsUrl } })
-      : (await this.querySelector(res, "#chapter-list").outerHTML);
+      : await this.querySelector(res, "#chapter-list").outerHTML;
 
-     
     const chapList = await this.querySelectorAll(htmlChaplist, "div a");
 
     const episodes = await Promise.all(
       chapList.map(async (element) => {
-        const name = await this.querySelector(element.content, "span.grow > span:first-child").text;
-        const episodeUrl =await this.getAttributeText(element.content,"a","href"); 
+        const name = await this.querySelector(
+          element.content,
+          "span.grow > span:first-child"
+        ).text;
+        const episodeUrl = await this.getAttributeText(
+          element.content,
+          "a",
+          "href"
+        );
 
-        return { name: name.trim(), url: episodeUrl };
+        return { name: name.trim(), url: await this.abs(episodeUrl) };
       })
     );
 
-
     return {
       title,
-      cover,
+      cover: await this.abs(cover),
       desc,
       episodes: [{ title: "Chapters", urls: episodes }],
     };
   }
 
-async watch(url) {
+  async watch(url) {
+    const episodeUrl = await this.abs(url);
     const res = await this.request("", {
       headers: {
-        "Miru-Url": `${url}/images?is_prev=False&current_page=1&reading_style=long_strip`,
+        "Miru-Url": `${episodeUrl}/images?is_prev=False&current_page=1&reading_style=long_strip`,
       },
     });
 
-    let html = await this.querySelectorAll(res,
-      "section > img"
-    )
+    const html = await this.querySelectorAll(res, "section > img");
 
-    let urls = await Promise.all(html.map(async (item)=>{ 
-      return await this.querySelector(item.content, "img").getAttributeText("src");
-    }));
+    const urls = await Promise.all(
+      html.map(async (item) => {
+        const src = await this.querySelector(item.content, "img").getAttributeText("src");
+        return await this.abs(src);
+      })
+    );
 
-    return {urls};
+    return { urls };
   }
 }
-
