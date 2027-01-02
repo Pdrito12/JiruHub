@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         ZonaTMO
-// @version      v0.1.4
+// @version      v0.1.5
 // @author       YeaniFlix
 // @lang         es
 // @license      MIT
@@ -30,7 +30,17 @@ export default class extends Extension {
     });
   }
 
-  parseCards(html) {
+  isAdultCard(cardHtml) {
+    return (
+      cardHtml.includes("book-meta-mature") ||
+      cardHtml.includes("Contenido para mayores de 18") ||
+      cardHtml.includes(">+18<") ||
+      cardHtml.includes(">+19<") ||
+      cardHtml.includes('data-zt-adult="1"')
+    );
+  }
+
+  parseCards(html, onlyAdult = false) {
     const cards = [];
     const cardRegex = /<div[^>]*class="[^"]*element[^"]*"[\s\S]*?<a[^>]+href="([^"]+)"[\s\S]*?<\/a>\s*<\/div>/gi;
     let match;
@@ -38,6 +48,11 @@ export default class extends Extension {
     while ((match = cardRegex.exec(html)) !== null) {
       const cardHtml = match[0];
       const url = match[1];
+
+      // +18 solo se muestra cuando se elige la demografía ADLT.
+      if (this.isAdultCard(cardHtml) !== onlyAdult) {
+        continue;
+      }
 
       // Título
       const titleMatch = cardHtml.match(/<h4[^>]*title="([^"]+)"/i) || cardHtml.match(/<h4[^>]*>([\s\S]*?)<\/h4>/i);
@@ -125,6 +140,7 @@ export default class extends Extension {
         default: "",
         options: {
           "": "Todas",
+          "adult": "ADLT",
           "shounen": "Shounen",
           "seinen": "Seinen",
           "shoujo": "Shoujo",
@@ -158,17 +174,23 @@ export default class extends Extension {
     const order = filter?.order?.[0] || "recently_updated";
     const demography = filter?.demography?.[0] || "";
     const status = filter?.status?.[0] || "";
+    const onlyAdult = demography === "adult";
 
     let url = `${this.siteUrl}/biblioteca?order_item=${order}&order_dir=desc&page=${pageNum}`;
     if (kw && kw.trim()) {
       url += `&title=${encodeURIComponent(kw.trim())}`;
     }
     if (type) url += `&type=${encodeURIComponent(type)}`;
-    if (demography) url += `&demography=${encodeURIComponent(demography)}`;
+    if (onlyAdult) {
+      // Género +18 del sitio: devuelve todo el catálogo para adultos.
+      url += "&genders[]=27";
+    } else if (demography) {
+      url += `&demography=${encodeURIComponent(demography)}`;
+    }
     if (status) url += `&status=${encodeURIComponent(status)}`;
 
     const res = await this.req(url);
-    return this.parseCards(res);
+    return this.parseCards(res, onlyAdult);
   }
 
   async detail(url) {
