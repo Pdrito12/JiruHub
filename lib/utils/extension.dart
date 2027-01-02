@@ -83,6 +83,9 @@ class ExtensionUtils {
         throw Exception("Does not seem to be an extension");
       }
       final ext = ExtensionUtils.parseExtension(res.data!);
+      if (ext.nsfw) {
+        throw Exception('Las extensiones +18 no están disponibles.');
+      }
       final savePath = path.join(extensionsDir, '${ext.package}.js');
       // Guard before writing so the file watcher skips this package
       _loading.add(ext.package);
@@ -116,6 +119,9 @@ class ExtensionUtils {
   static installByScript(String script, BuildContext context) async {
     try {
       final ext = ExtensionUtils.parseExtension(script);
+      if (ext.nsfw) {
+        throw Exception('Las extensiones +18 no están disponibles.');
+      }
       final savePath = path.join(extensionsDir, '${ext.package}.js');
       // Mark as loading BEFORE writing the file so the file watcher skips this package
       _loading.add(ext.package);
@@ -155,6 +161,12 @@ class ExtensionUtils {
         final file = File(p);
         final content = await file.readAsString();
         final ext = ExtensionUtils.parseExtension(content);
+        // Las extensiones +18 se eliminan automáticamente del dispositivo.
+        if (ext.nsfw) {
+          if (file.existsSync()) file.deleteSync();
+          runtimes.remove(ext.package);
+          return;
+        }
         // Skip if already loaded with same version (prevents Isar unique index violation
         // when file watcher fires multiple events during install)
         if (runtimes.containsKey(ext.package) &&

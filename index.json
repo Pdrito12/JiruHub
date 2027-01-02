@@ -65,45 +65,6 @@
         "webSite":  "https://www.baozimh.com"
     },
     {
-        "author":  "vvsolo",
-        "icon":  "https://manga18.club/fav.png?v=1",
-        "lang":  "all",
-        "license":  "MIT",
-        "name":  "manga18.club",
-        "nsfw":  "true",
-        "package":  "club.manga18",
-        "type":  "manga",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/club.manga18.js",
-        "version":  "v0.0.3",
-        "webSite":  "https://manga18.club"
-    },
-    {
-        "author":  "vvsolo",
-        "icon":  "http://mxsmh01.top/static/images/favicon.ico",
-        "lang":  "zh-tw",
-        "license":  "MIT",
-        "name":  "æ„›çœ‹æ¼«ç•«",
-        "nsfw":  "true",
-        "package":  "com.freexcomic",
-        "type":  "manga",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/com.freexcomic.js",
-        "version":  "v0.0.3",
-        "webSite":  "http://"
-    },
-    {
-        "author":  "vvsolo",
-        "icon":  "https://manga18fx.com/images/favicon-96x96.jpg",
-        "lang":  "en",
-        "license":  "MIT",
-        "name":  "manga18fx",
-        "nsfw":  "true",
-        "package":  "com.manga18fx",
-        "type":  "manga",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/com.manga18fx.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://manga18fx.com"
-    },
-    {
         "author":  "Weiske",
         "description":  "Club",
         "icon":  "https://media.ccc.de/favicon-96x96.png",
@@ -116,71 +77,6 @@
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/de.ccc.media.js",
         "version":  "v0.0.1",
         "webSite":  "https://api.media.ccc.de"
-    },
-    {
-        "author":  "bachig26",
-        "icon":  "https://draftsex.porn/templates/ds/images/draftsex.png",
-        "lang":  "en",
-        "license":  "MIT",
-        "name":  "Draftsex",
-        "nsfw":  "true",
-        "package":  "draftsex.porn",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/draftsex.porn.js",
-        "version":  "v0.0.2",
-        "webSite":  "https://draftsex.porn"
-    },
-    {
-        "author":  "OshekharO",
-        "icon":  "https://eroticmv.com/wp-content/uploads/2020/05/cropped-favicon-32x32-1-192x192.png",
-        "lang":  "all",
-        "license":  "MIT",
-        "name":  "EroticMV",
-        "nsfw":  "true",
-        "package":  "eroticmv.com",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/eroticmv.com.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://eroticmv.com"
-    },
-    {
-        "author":  "appdevelpo",
-        "icon":  "https://img4.qy0.ru/data/2205/36/tab_logo.png",
-        "lang":  "zh",
-        "license":  "MIT",
-        "name":  "Hanime",
-        "nsfw":  "true",
-        "package":  "hanime1.me",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/hanime1.me.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://hanime1.me"
-    },
-    {
-        "author":  "hualiong",
-        "icon":  "https://ikunzy.org/favicon.ico",
-        "lang":  "zh-cn",
-        "license":  "MIT",
-        "name":  "iKunèµ„æº",
-        "nsfw":  "true",
-        "package":  "ikunzy.com",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/ikunzy.com.js",
-        "version":  "v0.0.2",
-        "webSite":  "https://ikunzy.org"
-    },
-    {
-        "author":  "hualiong",
-        "icon":  "https://www.iwara.tv/logo.png",
-        "lang":  "en",
-        "license":  "MIT",
-        "name":  "Iwara",
-        "nsfw":  "true",
-        "package":  "iwara.tv",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/iwara.tv.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://www.iwara.tv"
     },
     {
         "author":  "hualiong",
@@ -308,32 +204,6 @@
         "webSite":  "https://monoschinos.st"
     },
     {
-        "author":  "bachig26",
-        "icon":  "https://netfapx.com/wp-content/uploads/2017/11/netfapx-lg-1_319381e1f227e13ae1201bfa30857622.png",
-        "lang":  "en",
-        "license":  "MIT",
-        "name":  "NETFAPX",
-        "nsfw":  "true",
-        "package":  "netfapx.com",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/netfapx.com.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://netfapx.com"
-    },
-    {
-        "author":  "OshekharO",
-        "icon":  "https://nhentai.to/favicon.ico",
-        "lang":  "all",
-        "license":  "MIT",
-        "name":  "Nhentai",
-        "nsfw":  "true",
-        "package":  "nhentai.to",
-        "type":  "manga",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/nhentai.to.js",
-        "version":  "v0.0.4",
-        "webSite":  "https://nhentai.to"
-    },
-    {
         "author":  "appdevelpo",
         "description":  "more.",
         "icon":  "https://nyaa.si/static/favicon.png",
@@ -345,32 +215,6 @@
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/nyaa.si.js",
         "version":  "v0.0.1",
         "webSite":  "https://nyaa.si"
-    },
-    {
-        "author":  "bethro",
-        "icon":  "https://omegascans.org/icon.png",
-        "lang":  "en",
-        "license":  "MIT",
-        "name":  "Omegascans",
-        "nsfw":  "true",
-        "package":  "omegascans.org",
-        "type":  "manga",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/omegascans.org.js",
-        "version":  "v0.0.2",
-        "webSite":  "https://api.omegascans.org"
-    },
-    {
-        "author":  "OshekharO",
-        "icon":  "https://onejav.com/static/img/onejav.5468a5a7d373.png",
-        "lang":  "jp",
-        "license":  "MIT",
-        "name":  "OneJav",
-        "nsfw":  "true",
-        "package":  "onejav.com",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/onejav.com.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://onejav.com"
     },
     {
         "author":  "bethro",
@@ -409,18 +253,6 @@
         "webSite":  "https://readcomicsonline.ru"
     },
     {
-        "author":  "MiaoMint",
-        "lang":  "zh-cn",
-        "license":  "MIT",
-        "name":  "å…è´¹å°è¯´ç½‘",
-        "nsfw":  "true",
-        "package":  "ren.0u0.miru.mfxs",
-        "type":  "fikushon",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/ren.0u0.miru.mfxs.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://www.493d.com/"
-    },
-    {
         "author":  "appdevelpo",
         "icon":  "https://www.royalroad.com/icons/favicon.ico?v=20200125",
         "lang":  "en",
@@ -432,32 +264,6 @@
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/royalroad.com.js",
         "version":  "v0.0.3",
         "webSite":  "https://www.royalroad.com"
-    },
-    {
-        "author":  "hualiong",
-        "icon":  "https://senlinzy.com/template/demo/img/logo.gif",
-        "lang":  "zh-cn",
-        "license":  "MIT",
-        "name":  "æ£®æž—èµ„æº",
-        "nsfw":  "true",
-        "package":  "senlinzy.com",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/senlinzy.com.js",
-        "version":  "v0.0.2",
-        "webSite":  "https://senlinzy.com"
-    },
-    {
-        "author":  "OshekharO",
-        "icon":  "https://www.simply-hentai.com/favicon.ico",
-        "lang":  "all",
-        "license":  "MIT",
-        "name":  "SimplyHentai",
-        "nsfw":  "true",
-        "package":  "simplyhentai.com",
-        "type":  "manga",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/simplyhentai.com.js",
-        "version":  "v0.0.2",
-        "webSite":  "https://cors.notesnook.com/https://api.simply-hentai.com/v3"
     },
     {
         "author":  "hualiong",
@@ -474,19 +280,6 @@
     },
     {
         "author":  "OshekharO",
-        "icon":  "https://res.taotu.org/favicon.ico",
-        "lang":  "all",
-        "license":  "MIT",
-        "name":  "Taotu[Photo]",
-        "nsfw":  "true",
-        "package":  "taotu",
-        "type":  "manga",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/taotu.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://en.taotu.org"
-    },
-    {
-        "author":  "OshekharO",
         "icon":  "https://st.nettruyenus.com/data/logos/logo-nettruyen.png",
         "lang":  "vi",
         "license":  "MIT",
@@ -496,19 +289,6 @@
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/truyen.net.js",
         "version":  "v0.0.5",
         "webSite":  "https://comics-api.vercel.app"
-    },
-    {
-        "author":  "wenmoux",
-        "icon":  "https://www.uaa.com/assets/uaalogo.7acb1f90.svg",
-        "lang":  "zh-cn",
-        "license":  "MIT",
-        "name":  "UAAè§†é¢‘",
-        "nsfw":  "true",
-        "package":  "uaa.com",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/uaa.com.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://www.uaa.com/api/video/app/video"
     },
     {
         "author":  "bethro",
@@ -523,19 +303,6 @@
         "webSite":  "https://weebcentral.com"
     },
     {
-        "author":  "appdevelpo",
-        "icon":  "https://www.wnacg.com/favicon.ico",
-        "lang":  "zh-tw",
-        "license":  "MIT",
-        "name":  "ç´³å£«æ¼«ç•«",
-        "nsfw":  "true",
-        "package":  "wnacg.com",
-        "type":  "manga",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/wnacg.com.js",
-        "version":  "v0.0.2",
-        "webSite":  "https://www.wnacg.com"
-    },
-    {
         "author":  "OshekharO",
         "icon":  "https://wnmtl.com/logo.png",
         "lang":  "en",
@@ -547,19 +314,6 @@
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/wnmtl.org.js",
         "version":  "v0.0.1",
         "webSite":  "https://api.mystorywave.com/story-wave-backend/api/v1/content"
-    },
-    {
-        "author":  "bachig26",
-        "icon":  "https://static-ss.xvideos-cdn.com/v3/img/skins/default/logo/xv.white.180.png",
-        "lang":  "en",
-        "license":  "MIT",
-        "name":  "XVIDEOS",
-        "nsfw":  "true",
-        "package":  "xvideos.com",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/xvideos.com.js",
-        "version":  "v0.0.1",
-        "webSite":  "https://www.xvideos.com"
     },
     {
         "author":  "jason",
@@ -586,19 +340,6 @@
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/yhzy.cc.js",
         "version":  "v0.0.2",
         "webSite":  "https://yhzy.cc"
-    },
-    {
-        "author":  "hualiong",
-        "icon":  "https://yutuzy4.com/template/demo/img/logo.png",
-        "lang":  "zh-cn",
-        "license":  "MIT",
-        "name":  "çŽ‰å…”èµ„æº",
-        "nsfw":  "true",
-        "package":  "yutuzy.com",
-        "type":  "bangumi",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/yutuzy.com.js",
-        "version":  "v0.0.2",
-        "webSite":  "https://yutuzy.com"
     },
     {
         "author":  "hualiong",
@@ -671,7 +412,7 @@
     },
     {
         "author":  "YeaniFlix",
-        "description":  "Mangas, manhwas y novelas en español vía ZonaTMO (Apto para todo público)",
+        "description":  "Mangas, manhwas y novelas en español vía ZonaTMO",
         "icon":  "https://zonatmo.org/favicon/apple-touch-icon.png",
         "lang":  "es",
         "license":  "MIT",
@@ -680,7 +421,7 @@
         "package":  "zonatmo",
         "type":  "manga",
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/zonatmo.js",
-        "version":  "v0.1.3",
+        "version":  "v0.1.4",
         "webSite":  "https://zonatmo.org"
     }
 ]

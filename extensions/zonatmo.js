@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         ZonaTMO
-// @version      v0.1.3
+// @version      v0.1.4
 // @author       YeaniFlix
 // @lang         es
 // @license      MIT
@@ -15,51 +15,7 @@ export default class extends Extension {
   constructor() {
     super();
     this.siteUrl = "https://zonatmo.org";
-    // Exclusión obligatoria permanente en servidor:
-    // +18, +19, Adulto, Maduro, Hentai, Ecchi, Doujinshi, Smut, Erotica, Gore,
-    // BL (Boys Love), Yaoi, Shounen-ai, Omegaverse, Yuri, Girls Love, Sin Censura, Toxicidad
-    this.excludedGenderIds = [
-      19, // Ecchi
-      27, // +18
-      29, // Smut
-      30, // Boys Love
-      31, // Yaoi
-      32, // Adulto
-      33, // Maduro
-      35, // Girls Love
-      44, // Gore
-      52, // Yuri
-      68, // Traps
-      80, // BL (Boys Love)
-      81, // Adult Cast
-      92, // Doujinshi
-      94, // Shonen-ai
-      95, // Shonen-ai (Yaoi Soft)
-      96, // Yaoi (Soft)
-      123, // Erotica
-      129, // Shounen Ai
-      132, // Omegaverse
-      140, // Toxicidad
-      141, // Mucho Gogogo
-      142, // Manhwa +19
-      143, // BL
-      144, // +19
-      149, // boys
-      150, // boyslove
-      153, // Bl Sin Censura
-      155, // Nobl💌
-      156  // Toxicidad Nivel Chernóbil
-    ];
-  }
-
-  getExcludeParam() {
-    return this.excludedGenderIds.map((id) => `exclude_genders[]=${id}`).join("&");
-  }
-
-  isNsfw(text) {
-    if (!text) return false;
-    const nsfwPattern = /(hentai|doujinshi|ecchi|erotica|erótico|smut|\+18|\+19|adulto|adultos|mature|maduro|gore|sin\s*censura|uncensored|r18|xxx|\bbl\b|yaoi|boys?\s*love|boy['’]?s\s*love|shounen[\s\-_]*ai|shonen[\s\-_]*ai|omegaverse|danmei|bara|yuri|girls?\s*love|anastasia|jinx|orco\s*y\s*el\s*elfo|bj\s*alex|pintor\s*nocturno|marea\s*baja|define\s*la\s*relaci[oó]n|el\s*chico\s*de\s*la\s*perla|seducci[oó]n\s*de\s*la\s*serpiente|vecinos\s*intimos|smyrna|d[ií]as\s*soleados|omega\s*complex|querida\s*puerta|convenience\s*store|desire\s*me)/i;
-    return nsfwPattern.test(text);
+    // Catálogo completo: sin exclusiones por género ni restricciones de contenido.
   }
 
   async req(targetUrl) {
@@ -83,41 +39,16 @@ export default class extends Extension {
       const cardHtml = match[0];
       const url = match[1];
 
-      // 1. Exclusión directa por badge de contenido maduro / +18 / +19 en la tarjeta
-      if (
-        cardHtml.includes("book-meta-mature") ||
-        cardHtml.includes("Contenido para mayores de 18") ||
-        cardHtml.includes(">+18<") ||
-        cardHtml.includes(">+19<")
-      ) {
-        continue;
-      }
-
-      // 2. Comprobación general en el HTML íntegro de la tarjeta
-      if (this.isNsfw(cardHtml)) {
-        continue;
-      }
-
       // Título
       const titleMatch = cardHtml.match(/<h4[^>]*title="([^"]+)"/i) || cardHtml.match(/<h4[^>]*>([\s\S]*?)<\/h4>/i);
       const rawTitle = titleMatch ? (titleMatch[1] || titleMatch[2]).replace(/<[^>]+>/g, "").trim() : "";
-      if (!rawTitle || this.isNsfw(rawTitle)) {
+      if (!rawTitle) {
         continue;
       }
 
       // Tipo de obra
       const typeMatch = cardHtml.match(/<span[^>]*class="[^"]*book-type[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
       const rawType = typeMatch ? typeMatch[1].replace(/<[^>]+>/g, "").trim().toUpperCase() : "MANGA";
-      if (this.isNsfw(rawType)) {
-        continue;
-      }
-
-      // Demografía
-      const demoMatch = cardHtml.match(/<span[^>]*class="[^"]*demography[^"]*"[^>]*>([\s\S]*?)<\/span>/i);
-      const demography = demoMatch ? demoMatch[1].replace(/<[^>]+>/g, "").trim() : "";
-      if (this.isNsfw(demography)) {
-        continue;
-      }
 
       // Portada
       const coverMatch = cardHtml.match(/data-bg="([^"]+)"/i) || cardHtml.match(/src="([^"]+)"/i);
@@ -168,7 +99,7 @@ export default class extends Extension {
         min: 0,
         default: "",
         options: {
-          "": "Todos (Aptos)",
+          "": "Todos",
           "manga": "Manga",
           "manhwa": "Manhwa",
           "novel": "Novela",
@@ -222,16 +153,13 @@ export default class extends Extension {
   }
 
   async search(kw, page = 1, filter = null) {
-    if (kw && this.isNsfw(kw)) {
-      return [];
-    }
     const pageNum = page || 1;
     const type = filter?.type?.[0] || "";
     const order = filter?.order?.[0] || "recently_updated";
     const demography = filter?.demography?.[0] || "";
     const status = filter?.status?.[0] || "";
 
-    let url = `${this.siteUrl}/biblioteca?order_item=${order}&order_dir=desc&${this.getExcludeParam()}&page=${pageNum}`;
+    let url = `${this.siteUrl}/biblioteca?order_item=${order}&order_dir=desc&page=${pageNum}`;
     if (kw && kw.trim()) {
       url += `&title=${encodeURIComponent(kw.trim())}`;
     }
@@ -246,37 +174,23 @@ export default class extends Extension {
   async detail(url) {
     const res = await this.req(url);
 
-    // 1. Tags oficiales de la obra
+    // 1. Tags oficiales de la obra (solo informativos)
     const tags = [...res.matchAll(/href="https:\/\/zonatmo\.org\/tag\/[a-zA-Z0-9_\-]+"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) =>
       m[1].replace(/<[^>]+>/g, "").trim()
     );
-    for (const tag of tags) {
-      if (this.isNsfw(tag)) {
-        throw new Error("Contenido no apto para todo público (bloqueado por política de seguridad).");
-      }
-    }
 
     // 2. Encabezado principal de la obra (excluyendo navbar y carruseles recomendados del footer)
     const headerMatch = res.match(/<div[^>]*class="[^"]*element-header-content-text[^"]*"[\s\S]*?<\/div>/i) ||
                         res.match(/<section[^>]*class="[^"]*element-header[^"]*"[\s\S]*?<\/section>/i);
     const headerHtml = headerMatch ? headerMatch[0] : "";
 
-    if (
-      headerHtml.includes("book-meta-mature") ||
-      headerHtml.includes("Contenido para mayores de 18") ||
-      headerHtml.includes(">+18<") ||
-      headerHtml.includes(">+19<")
-    ) {
-      throw new Error("Contenido no apto para todo público (bloqueado por política de seguridad).");
-    }
-
     // 3. Título de la obra
     const titleMatch = (headerHtml || res).match(/<h1[^>]*class="[^"]*element-title[^"]*"[^>]*>([\s\S]*?)<\/h1>/i) ||
                        (headerHtml || res).match(/<h1[^>]*>([\s\S]*?)<\/h1>/i);
     let title = titleMatch ? titleMatch[1].replace(/<small[\s\S]*?<\/small>/gi, "").replace(/<[^>]+>/g, "").trim() : "";
 
-    if (!title || this.isNsfw(title)) {
-      throw new Error("Obra bloqueada por política de seguridad.");
+    if (!title) {
+      throw new Error("No se pudo obtener el título de la obra.");
     }
 
     // 4. Identificación de tipo de contenido
@@ -295,9 +209,6 @@ export default class extends Extension {
         if (rawT.includes("NOVEL")) typeLabel = "Novela";
         else if (rawT.includes("MANHWA")) typeLabel = "Manhwa";
         else if (rawT.includes("MANHUA")) typeLabel = "Manhua";
-        else if (this.isNsfw(rawT)) {
-          throw new Error("Contenido no apto para todo público.");
-        }
       }
     }
 
