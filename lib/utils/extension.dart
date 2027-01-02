@@ -204,6 +204,30 @@ class ExtensionUtils {
     }
   }
 
+  // Catálogos separados para contenido +18: no se muestran en el inicio.
+  static const Set<String> adultCatalogPackages = {'zonatmo_adult'};
+
+  static bool isAdultCatalogPackage(String package) =>
+      adultCatalogPackages.contains(package);
+
+  // Detecta obras +18 en detalles antiguos guardados con el paquete general:
+  // su descripción incluye la etiqueta "+18" en la línea de géneros.
+  static bool isAdultDetailCache(String? data) {
+    if (data == null || data.isEmpty) return false;
+    try {
+      final decoded = jsonDecode(data);
+      if (decoded is! Map) return false;
+      final desc = (decoded['desc'] ?? '').toString();
+      for (final line in desc.split('\n')) {
+        final text = line.trim();
+        if (text.startsWith('Géneros:') || text.startsWith('Generos:')) {
+          return text.contains('+18');
+        }
+      }
+    } catch (_) {}
+    return false;
+  }
+
   static String typeToString(ExtensionType type) {
     switch (type) {
       case ExtensionType.bangumi:
