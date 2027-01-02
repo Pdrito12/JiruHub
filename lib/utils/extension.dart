@@ -204,14 +204,8 @@ class ExtensionUtils {
     }
   }
 
-  // Catálogos separados para contenido +18: no se muestran en el inicio.
-  static const Set<String> adultCatalogPackages = {'zonatmo_adult'};
-
-  static bool isAdultCatalogPackage(String package) =>
-      adultCatalogPackages.contains(package);
-
-  // Detecta obras +18 en detalles antiguos guardados con el paquete general:
-  // su descripción incluye la etiqueta "+18" en la línea de géneros.
+  // Detecta obras +18 de ZonaTMO en el detalle guardado: su descripción
+  // incluye la etiqueta "+18" en la línea de géneros.
   static bool isAdultDetailCache(String? data) {
     if (data == null || data.isEmpty) return false;
     try {

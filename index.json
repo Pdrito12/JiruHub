@@ -421,21 +421,7 @@
         "package":  "zonatmo",
         "type":  "manga",
         "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/zonatmo.js",
-        "version":  "v0.1.7",
-        "webSite":  "https://zonatmo.org"
-    },
-    {
-        "author":  "YeaniFlix",
-        "description":  "Catálogo ADLT de ZonaTMO (solo contenido para adultos)",
-        "icon":  "https://zonatmo.org/favicon/apple-touch-icon.png",
-        "lang":  "es",
-        "license":  "MIT",
-        "name":  "ZonaTMO ADLT",
-        "nsfw":  "false",
-        "package":  "zonatmo_adult",
-        "type":  "manga",
-        "url":  "https://raw.githubusercontent.com/Pdrito12/JiruHub/main/extensions/zonatmo_adult.js",
-        "version":  "v0.1.0",
+        "version":  "v0.1.8",
         "webSite":  "https://zonatmo.org"
     }
 ]

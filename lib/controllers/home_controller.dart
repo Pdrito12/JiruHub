@@ -14,10 +14,9 @@ class HomePageController extends GetxController {
     super.onInit();
   }
 
-  // En el inicio nunca se muestra contenido +18: ni el catálogo ADLT aparte ni
-  // obras +18 que hayan quedado guardadas con el paquete general de ZonaTMO.
+  // En el inicio nunca se muestra contenido +18 de ZonaTMO (el catálogo ADLT
+  // solo aparece al seleccionar ADLT en Demografía).
   Future<bool> _isAdultContent(String package, String url) async {
-    if (ExtensionUtils.isAdultCatalogPackage(package)) return true;
     if (package == 'zonatmo') {
       final cached = await DatabaseService.getJiruHubDetail(package, url);
       return ExtensionUtils.isAdultDetailCache(cached?.data);

@@ -1,6 +1,6 @@
 // ==MiruExtension==
 // @name         ZonaTMO
-// @version      v0.1.7
+// @version      v0.1.8
 // @author       YeaniFlix
 // @lang         es
 // @license      MIT
@@ -15,7 +15,7 @@ export default class extends Extension {
   constructor() {
     super();
     this.siteUrl = "https://zonatmo.org";
-    // Catálogo general: el contenido +18 se ofrece en una extensión aparte.
+    // Catálogo completo: sin exclusiones por género ni restricciones de contenido.
   }
 
   async req(targetUrl) {
@@ -40,7 +40,7 @@ export default class extends Extension {
     );
   }
 
-  parseCards(html) {
+  parseCards(html, onlyAdult = false) {
     const cards = [];
     const cardRegex = /<div[^>]*class="[^"]*element[^"]*"[\s\S]*?<a[^>]+href="([^"]+)"[\s\S]*?<\/a>\s*<\/div>/gi;
     let match;
@@ -49,8 +49,8 @@ export default class extends Extension {
       const cardHtml = match[0];
       const url = match[1];
 
-      // El catálogo general nunca incluye obras +18.
-      if (this.isAdultCard(cardHtml)) {
+      // +18 solo se muestra cuando se elige la demografía ADLT.
+      if (this.isAdultCard(cardHtml) !== onlyAdult) {
         continue;
       }
 
@@ -133,6 +133,21 @@ export default class extends Extension {
           "alphabetically": "Alfabético"
         }
       },
+      demography: {
+        title: "Demografía",
+        max: 1,
+        min: 0,
+        default: "",
+        options: {
+          "": "Todas",
+          "adult": "ADLT",
+          "shounen": "Shounen",
+          "seinen": "Seinen",
+          "shoujo": "Shoujo",
+          "josei": "Josei",
+          "kodomo": "Kodomo"
+        }
+      },
       status: {
         title: "Estado",
         max: 1,
@@ -144,20 +159,6 @@ export default class extends Extension {
           "completed": "Completado",
           "ended": "Finalizado",
           "hiatus": "En pausa"
-        }
-      },
-      demography: {
-        title: "Demografía",
-        max: 1,
-        min: 0,
-        default: "",
-        options: {
-          "": "Todas",
-          "shounen": "Shounen",
-          "seinen": "Seinen",
-          "shoujo": "Shoujo",
-          "josei": "Josei",
-          "kodomo": "Kodomo"
         }
       }
     };
@@ -173,31 +174,27 @@ export default class extends Extension {
     const order = filter?.order?.[0] || "recently_updated";
     const demography = filter?.demography?.[0] || "";
     const status = filter?.status?.[0] || "";
+    const onlyAdult = demography === "adult";
 
     let url = `${this.siteUrl}/biblioteca?order_item=${order}&order_dir=desc&page=${pageNum}`;
     if (kw && kw.trim()) {
       url += `&title=${encodeURIComponent(kw.trim())}`;
     }
     if (type) url += `&type=${encodeURIComponent(type)}`;
-    if (demography) {
+    if (onlyAdult) {
+      // Género +18 del sitio: devuelve todo el catálogo para adultos.
+      url += "&genders[]=27";
+    } else if (demography) {
       url += `&demography=${encodeURIComponent(demography)}`;
     }
     if (status) url += `&status=${encodeURIComponent(status)}`;
 
     const res = await this.req(url);
-    return this.parseCards(res);
+    return this.parseCards(res, onlyAdult);
   }
 
   async detail(url) {
     const res = await this.req(url);
-
-    // El catálogo general no abre obras +18 (se ofrecen en ZonaTMO ADLT).
-    if (
-      /href="https:\/\/zonatmo\.org\/tag\/18"/i.test(res) ||
-      /zt-hd__genre[^>]*>\s*\+18\s*</i.test(res)
-    ) {
-      throw new Error("Contenido +18 no disponible en este catálogo.");
-    }
 
     // 1. Tags oficiales de la obra (solo informativos)
     const tags = [...res.matchAll(/href="https:\/\/zonatmo\.org\/tag\/[a-zA-Z0-9_\-]+"[^>]*>([\s\S]*?)<\/a>/gi)].map((m) =>
